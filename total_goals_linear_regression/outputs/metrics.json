@@ -1,0 +1,52 @@
+{
+  "n_train": 88751,
+  "n_valid": 22187,
+  "n_full_train": 110938,
+  "n_features": 23,
+  "features": [
+    "is_cup",
+    "home_missing_rest_days",
+    "away_missing_rest_days",
+    "home_avg_goals_for",
+    "away_avg_goals_for",
+    "home_avg_goals_against",
+    "away_avg_goals_against",
+    "home_avg_goal_diff",
+    "away_avg_goal_diff",
+    "home_win_rate",
+    "away_win_rate",
+    "home_draw_rate",
+    "away_draw_rate",
+    "home_points_per_game",
+    "away_points_per_game",
+    "home_hist_play_home_rate",
+    "away_hist_play_home_rate",
+    "home_hist_cup_rate",
+    "away_hist_cup_rate",
+    "home_days_since_last",
+    "away_days_since_last",
+    "sum_avg_goals_for",
+    "sum_avg_goals_against"
+  ],
+  "pred_clip_upper_p99_train": 8.0,
+  "pred_clip_upper_p99_full": 8.0,
+  "rest_days_impute_median": {
+    "home": 6.927083492279053,
+    "away": 6.9375
+  },
+  "baseline_mean_total_goals": 2.7998671531677246,
+  "baseline_mae": 1.4061864614486694,
+  "baseline_rmse": 1.755072259203314,
+  "lr_mae_raw": 1.3622815608978271,
+  "lr_rmse_raw": 1.7029351644846837,
+  "lr_r2_raw": 0.04689401388168335,
+  "lr_mae": 1.3622815608978271,
+  "lr_rmse": 1.7029351644846837,
+  "lr_r2": 0.04689401388168335,
+  "notes": [
+    "LinearRegression baseline; predictions clipped to [0, p99(total_goals on train split)].",
+    "Features: home/away averages + sum_avg_goals (no rating/coach/league_id).",
+    "Time-based validation split by match_date (last 20% as valid).",
+    "Test predictions use model refit on full labeled train."
+  ]
+}
