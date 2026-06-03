@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from sklearn.linear_model import LinearRegression
+from sklearn.linear_model import PoissonRegressor
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
@@ -20,13 +20,12 @@ STAT_BASES = (
     "avg_goals_for",
     "avg_goals_against",
     "avg_goal_diff",
-    "win_rate",
-    "draw_rate",
-    "points_per_game",
     "hist_play_home_rate",
     "hist_cup_rate",
     "days_since_last",
 )
+
+DROPPED_FEATURES = ("win_rate", "draw_rate", "points_per_game")
 
 
 def _cols(prefix, base, n=10):
@@ -54,18 +53,6 @@ def rest_days_impute_values(df, row_idx=None):
     return values
 
 
-def _form_rates_from_history(df, g_cols, og_cols):
-    gd_slots = df[g_cols].astype("float32").values - df[og_cols].astype("float32").values
-    valid_games = (~np.isnan(gd_slots)).sum(axis=1).astype("float32")
-    valid_games = np.maximum(valid_games, 1.0)
-    wins = ((gd_slots > 0) & ~np.isnan(gd_slots)).sum(axis=1).astype("float32")
-    draws = ((gd_slots == 0) & ~np.isnan(gd_slots)).sum(axis=1).astype("float32")
-    win_rate = wins / valid_games
-    draw_rate = draws / valid_games
-    points_per_game = (wins * 3.0 + draws) / valid_games
-    return win_rate, draw_rate, points_per_game
-
-
 def _build_side_stats(df, rest_days_fill=None):
     side = {}
     side["is_cup"] = pd.to_numeric(df.get("is_cup", 0), errors="coerce").fillna(0).astype("int8")
@@ -77,11 +64,6 @@ def _build_side_stats(df, rest_days_fill=None):
         side[f"{which}_avg_goals_for"] = _safe_mean(df, g_cols)
         side[f"{which}_avg_goals_against"] = _safe_mean(df, og_cols)
         side[f"{which}_avg_goal_diff"] = side[f"{which}_avg_goals_for"] - side[f"{which}_avg_goals_against"]
-
-        win_rate, draw_rate, points_per_game = _form_rates_from_history(df, g_cols, og_cols)
-        side[f"{which}_win_rate"] = win_rate
-        side[f"{which}_draw_rate"] = draw_rate
-        side[f"{which}_points_per_game"] = points_per_game
 
         hp_cols = _cols(f"{which}_team_history", "is_play_home")
         hc_cols = _cols(f"{which}_team_history", "is_cup")
@@ -96,7 +78,15 @@ def _build_side_stats(df, rest_days_fill=None):
     return side
 
 
-def build_features(df, rest_days_fill=None):
+def league_goal_encoding(df, y, row_idx=None):
+    sub = df if row_idx is None else df.iloc[row_idx]
+    y_sub = y if row_idx is None else y.iloc[row_idx]
+    global_mean = float(y_sub.mean())
+    league_map = y_sub.groupby(sub["league_id"].values).mean().astype("float32").to_dict()
+    return league_map, global_mean
+
+
+def build_features(df, rest_days_fill=None, league_map=None, global_mean=None):
     side = _build_side_stats(df, rest_days_fill)
 
     X = pd.DataFrame(index=df.index)
@@ -110,6 +100,13 @@ def build_features(df, rest_days_fill=None):
 
     X["sum_avg_goals_for"] = (side["home_avg_goals_for"] + side["away_avg_goals_for"]).astype("float32")
     X["sum_avg_goals_against"] = (side["home_avg_goals_against"] + side["away_avg_goals_against"]).astype("float32")
+
+    # league_id: giải nào hay nhiều/ít bàn thắng (giải nhỏ thường nhiều bàn hơn).
+    if league_map is not None:
+        fallback = global_mean if global_mean is not None else 0.0
+        X["league_goal_rate"] = (
+            df["league_id"].map(league_map).fillna(fallback).astype("float32")
+        )
 
     return X.replace([np.inf, -np.inf], np.nan).fillna(0.0)
 
@@ -149,11 +146,15 @@ def main():
     df = train.merge(scores[["id", "total_goals"]], on="id", how="inner")
     df = df.dropna(subset=["total_goals"])
 
+    y_all = df["total_goals"].astype("float32")
+
     train_idx, valid_idx = time_split_by_match_date(df, valid_ratio=0.2)
     rest_fill_valid = rest_days_impute_values(df, train_idx)
+    league_map_valid, global_mean_valid = league_goal_encoding(df, y_all, train_idx)
 
-    X_all = build_features(df, rest_days_fill=rest_fill_valid)
-    y_all = df["total_goals"].astype("float32")
+    X_all = build_features(
+        df, rest_days_fill=rest_fill_valid, league_map=league_map_valid, global_mean=global_mean_valid
+    )
 
     X_train, y_train = X_all.iloc[train_idx], y_all.iloc[train_idx]
     X_valid, y_valid = X_all.iloc[valid_idx], y_all.iloc[valid_idx]
@@ -163,18 +164,25 @@ def main():
     baseline_mean = float(y_train.mean())
     baseline_pred = np.full(shape=len(y_valid), fill_value=baseline_mean, dtype="float32")
 
-    model = make_pipeline(StandardScaler(), LinearRegression())
-    model.fit(X_train, y_train)
-
-    pred_valid = model.predict(X_valid).astype("float32")
-    pred_valid_clip = clip_predictions(pred_valid, pred_upper)
+    valid_model = make_pipeline(StandardScaler(), PoissonRegressor(max_iter=2000))
+    valid_model.fit(X_train, y_train)
+    pred_valid = clip_predictions(valid_model.predict(X_valid), pred_upper)
+    poisson_metrics = {
+        "mae": float(mean_absolute_error(y_valid, pred_valid)),
+        "rmse": _rmse(y_valid, pred_valid),
+        "r2": float(r2_score(y_valid, pred_valid)),
+    }
 
     rest_fill_full = rest_days_impute_values(df)
-    X_full = build_features(df, rest_days_fill=rest_fill_full)
+    league_map_full, global_mean_full = league_goal_encoding(df, y_all)
+    X_full = build_features(
+        df, rest_days_fill=rest_fill_full, league_map=league_map_full, global_mean=global_mean_full
+    )
     y_full = y_all.to_numpy()
     pred_upper_full = float(np.quantile(y_full, 0.99))
 
-    submit_model = make_pipeline(StandardScaler(), LinearRegression())
+    # Poisson là model chính: khớp bản chất count data, dự đoán luôn >= 0.
+    submit_model = make_pipeline(StandardScaler(), PoissonRegressor(max_iter=2000))
     submit_model.fit(X_full, y_full)
 
     metrics = {
@@ -183,36 +191,43 @@ def main():
         "n_full_train": int(len(X_full)),
         "n_features": int(X_all.shape[1]),
         "features": list(X_all.columns),
+        "model": "poisson",
+        "league_encoding": "mean_on_train",
+        "dropped_features": list(DROPPED_FEATURES),
         "pred_clip_upper_p99_train": pred_upper,
         "pred_clip_upper_p99_full": pred_upper_full,
         "rest_days_impute_median": rest_fill_full,
         "baseline_mean_total_goals": baseline_mean,
         "baseline_mae": float(mean_absolute_error(y_valid, baseline_pred)),
         "baseline_rmse": _rmse(y_valid, baseline_pred),
-        "lr_mae_raw": float(mean_absolute_error(y_valid, pred_valid)),
-        "lr_rmse_raw": _rmse(y_valid, pred_valid),
-        "lr_r2_raw": float(r2_score(y_valid, pred_valid)),
-        "lr_mae": float(mean_absolute_error(y_valid, pred_valid_clip)),
-        "lr_rmse": _rmse(y_valid, pred_valid_clip),
-        "lr_r2": float(r2_score(y_valid, pred_valid_clip)),
+        "poisson_mae": poisson_metrics["mae"],
+        "poisson_rmse": poisson_metrics["rmse"],
+        "poisson_r2": poisson_metrics["r2"],
         "notes": [
-            "LinearRegression baseline; predictions clipped to [0, p99(total_goals on train split)].",
-            "Features: home/away averages + sum_avg_goals (no rating/coach/league_id).",
+            "PoissonRegressor matches the count-data nature of total goals; predictions always >= 0.",
+            "Predictions clipped to [0, p99(total_goals)] to cap rare blowout scores.",
+            "Dropped win_rate/draw_rate/points_per_game: irrelevant to goal counts.",
+            "league_id added via mean-encoding (mean total_goals per league, computed on train to avoid leakage).",
             "Time-based validation split by match_date (last 20% as valid).",
-            "Test predictions use model refit on full labeled train.",
+            "Test predictions use Poisson model refit on full labeled train.",
         ],
     }
     (OUT_DIR / "metrics.json").write_text(json.dumps(metrics, ensure_ascii=False, indent=2), encoding="utf-8")
 
     tdf = pd.read_csv(DATA_DIR / "test.csv", low_memory=False)
-    X_test = build_features(tdf, rest_days_fill=rest_fill_full)
+    X_test = build_features(
+        tdf, rest_days_fill=rest_fill_full, league_map=league_map_full, global_mean=global_mean_full
+    )
     pred = clip_predictions(submit_model.predict(X_test), pred_upper_full)
     out = pd.DataFrame({"id": tdf["id"].astype("int64"), "total_goals_pred": pred})
     out.to_csv(OUT_DIR / "preds_test.csv", index=False)
 
     print("Saved:", OUT_DIR / "metrics.json")
     print("Saved:", OUT_DIR / "preds_test.csv")
-    print("Valid MAE:", metrics["lr_mae"], "Baseline MAE:", metrics["baseline_mae"])
+    print(
+        "Valid MAE -> Poisson:", round(poisson_metrics["mae"], 4),
+        "| Baseline:", round(metrics["baseline_mae"], 4),
+    )
 
 
 if __name__ == "__main__":
