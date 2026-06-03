@@ -25,8 +25,6 @@ STAT_BASES = (
     "days_since_last",
 )
 
-DROPPED_FEATURES = ("win_rate", "draw_rate", "points_per_game")
-
 
 def _cols(prefix, base, n=10):
     return [f"{prefix}_{base}_{i}" for i in range(1, n + 1)]
@@ -193,7 +191,6 @@ def main():
         "features": list(X_all.columns),
         "model": "poisson",
         "league_encoding": "mean_on_train",
-        "dropped_features": list(DROPPED_FEATURES),
         "pred_clip_upper_p99_train": pred_upper,
         "pred_clip_upper_p99_full": pred_upper_full,
         "rest_days_impute_median": rest_fill_full,

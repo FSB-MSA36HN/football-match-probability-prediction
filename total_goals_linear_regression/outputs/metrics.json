@@ -25,11 +25,6 @@
   ],
   "model": "poisson",
   "league_encoding": "mean_on_train",
-  "dropped_features": [
-    "win_rate",
-    "draw_rate",
-    "points_per_game"
-  ],
   "pred_clip_upper_p99_train": 8.0,
   "pred_clip_upper_p99_full": 8.0,
   "rest_days_impute_median": {
