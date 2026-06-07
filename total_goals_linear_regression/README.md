@@ -21,4 +21,27 @@ Dự đoán **tổng số bàn** từ `score` trong `../dataset/train_target_and
 python3 main.py
 ```
 
-Output: `outputs/metrics.json` (MAE/RMSE/R² của Poisson + baseline), `outputs/preds_test.csv` (model Poisson refit trên toàn bộ train).
+Output: `outputs/metrics.json` (MAE/RMSE/R² của Poisson + baseline), `outputs/wdl_metrics.json` (W/D/L trên valid set), `outputs/preds_test.csv` (model Poisson refit trên toàn bộ train).
+
+## Metric W/D/L (so với kết quả thực tế)
+
+Pipeline **không** dùng log-loss làm metric chính cho bài tổng bàn — metric chính là **MAE / RMSE / R²**. Log-loss chỉ xuất hiện ở phần đánh giá W/D/L khi suy ra xác suất 3 lớp.
+
+Trên **cùng valid split** (20% cuối theo `match_date`):
+
+1. Huấn luyện 2 model Poisson riêng: bàn đội nhà và bàn đội khách.
+2. Suy ra xác suất **home / draw / away** bằng mô hình Poisson độc lập (bivariate heuristic).
+3. So sánh với nhãn thật `target` từ `train_target_and_scores.csv`.
+
+Báo cáo trong `outputs/wdl_metrics.json`:
+
+| Metric | Mô tả |
+|--------|--------|
+| **Accuracy** | argmax xác suất W/D/L vs nhãn thật |
+| **Confusion matrix** | home / draw / away |
+| **Precision / Recall / F1** | theo từng lớp |
+| **Log-loss** | metric phụ (chuẩn competition khi có xác suất) |
+
+Baseline so sánh: phân phối prior trên train và majority class (home).
+
+> Notebook `football_match_probability_solution.ipynb` là pipeline riêng cho bài xác suất W/D/L trực tiếp; metric chính ở đó là **multi-class log-loss**, chưa tích hợp script chạy được như `main.py`.

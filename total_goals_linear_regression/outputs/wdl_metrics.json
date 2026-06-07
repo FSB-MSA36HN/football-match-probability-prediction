@@ -1,0 +1,190 @@
+{
+  "validation_split": "time_based_last_20pct_by_match_date",
+  "n_valid": 22187,
+  "class_order": [
+    "home",
+    "draw",
+    "away"
+  ],
+  "primary_metric": "accuracy_and_per_class_f1",
+  "secondary_metric": "log_loss",
+  "note_log_loss_usage": "Pipeline total_goals dùng MAE/RMSE/R², không dùng log-loss. Log-loss chỉ áp dụng cho W/D/L khi có xác suất 3 lớp (Poisson bivariate). Notebook football_match_probability_solution.ipynb dùng multi-class log-loss làm metric chính.",
+  "actual_class_rate": {
+    "home": 0.4271420201018615,
+    "draw": 0.25916076982016495,
+    "away": 0.3136972100779736
+  },
+  "train_prior": {
+    "home": 0.43533030613739565,
+    "draw": 0.24676905048957196,
+    "away": 0.3179006433730324
+  },
+  "poisson_bivariate_wdl": {
+    "label": "poisson_bivariate",
+    "accuracy": 0.47807274530130256,
+    "log_loss": 1.0346138925310362,
+    "confusion_matrix": {
+      "labels": [
+        "home",
+        "draw",
+        "away"
+      ],
+      "matrix": [
+        [
+          8309,
+          0,
+          1168
+        ],
+        [
+          4680,
+          0,
+          1070
+        ],
+        [
+          4662,
+          0,
+          2298
+        ]
+      ]
+    },
+    "per_class": {
+      "home": {
+        "precision": 0.47073820180159764,
+        "recall": 0.8767542471246175,
+        "f1": 0.6125774107932763,
+        "support": 9477
+      },
+      "draw": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 5750
+      },
+      "away": {
+        "precision": 0.5066137566137566,
+        "recall": 0.33017241379310347,
+        "f1": 0.39979123173277664,
+        "support": 6960
+      }
+    },
+    "predicted_class_rate": {
+      "home": 0.7955559561905621,
+      "draw": 0.0,
+      "away": 0.20444404380943795
+    }
+  },
+  "baseline_train_prior": {
+    "label": "train_prior",
+    "accuracy": 0.4271420201018615,
+    "log_loss": 1.0773791814565554,
+    "confusion_matrix": {
+      "labels": [
+        "home",
+        "draw",
+        "away"
+      ],
+      "matrix": [
+        [
+          9477,
+          0,
+          0
+        ],
+        [
+          5750,
+          0,
+          0
+        ],
+        [
+          6960,
+          0,
+          0
+        ]
+      ]
+    },
+    "per_class": {
+      "home": {
+        "precision": 0.4271420201018615,
+        "recall": 1.0,
+        "f1": 0.5985977766548762,
+        "support": 9477
+      },
+      "draw": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 5750
+      },
+      "away": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 6960
+      }
+    },
+    "predicted_class_rate": {
+      "home": 1.0,
+      "draw": 0.0,
+      "away": 0.0
+    }
+  },
+  "baseline_majority_class": {
+    "label": "majority_home",
+    "accuracy": 0.4271420201018615,
+    "log_loss": 19.785813673742048,
+    "confusion_matrix": {
+      "labels": [
+        "home",
+        "draw",
+        "away"
+      ],
+      "matrix": [
+        [
+          9477,
+          0,
+          0
+        ],
+        [
+          5750,
+          0,
+          0
+        ],
+        [
+          6960,
+          0,
+          0
+        ]
+      ]
+    },
+    "per_class": {
+      "home": {
+        "precision": 0.4271420201018615,
+        "recall": 1.0,
+        "f1": 0.5985977766548762,
+        "support": 9477
+      },
+      "draw": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 5750
+      },
+      "away": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 6960
+      }
+    },
+    "predicted_class_rate": {
+      "home": 1.0,
+      "draw": 0.0,
+      "away": 0.0
+    },
+    "majority_class": "home"
+  },
+  "total_goals_poisson_on_valid": {
+    "mae": 1.362014889717102,
+    "rmse": 1.7004752588712737,
+    "r2": 0.04964548349380493
+  }
+}
