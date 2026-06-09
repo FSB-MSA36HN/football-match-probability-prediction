@@ -1,11 +1,20 @@
 import json
 import re
+from math import factorial
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import PoissonRegressor
-from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+from sklearn.metrics import (
+    accuracy_score,
+    confusion_matrix,
+    log_loss,
+    mean_absolute_error,
+    mean_squared_error,
+    precision_recall_fscore_support,
+    r2_score,
+)
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
@@ -15,6 +24,8 @@ DATA_DIR = ROOT.parent / "dataset"
 OUT_DIR = ROOT / "outputs"
 
 _SCORE_RE = re.compile(r"^\s*(\d+)\s*-\s*(\d+)\s*$")
+CLASS_ORDER = ("home", "draw", "away")
+CLASS_TO_IDX = {label: idx for idx, label in enumerate(CLASS_ORDER)}
 
 STAT_BASES = (
     "avg_goals_for",
@@ -119,11 +130,89 @@ def time_split_by_match_date(df, valid_ratio=0.2):
     return train_idx, valid_idx
 
 
-def parse_total_goals(score):
+def parse_score(score):
     m = _SCORE_RE.match(str(score))
     if not m:
+        return np.nan, np.nan
+    return int(m.group(1)), int(m.group(2))
+
+
+def parse_total_goals(score):
+    home_goals, away_goals = parse_score(score)
+    if np.isnan(home_goals):
         return np.nan
-    return int(m.group(1)) + int(m.group(2))
+    return home_goals + away_goals
+
+
+def target_to_label_idx(target):
+    return target.map(CLASS_TO_IDX)
+
+
+def _poisson_pmf(k, lam):
+    return float(np.exp(-lam) * (lam**k) / factorial(k))
+
+
+def poisson_wdl_probs(lam_home, lam_away, max_goals=10):
+    """Independent Poisson score model -> P(home win), P(draw), P(away win)."""
+    lam_home = np.asarray(lam_home, dtype="float64")
+    lam_away = np.asarray(lam_away, dtype="float64")
+    n = len(lam_home)
+    probs = np.zeros((n, len(CLASS_ORDER)), dtype="float64")
+
+    for i in range(n):
+        lh, la = max(float(lam_home[i]), 1e-6), max(float(lam_away[i]), 1e-6)
+        p_home = p_draw = p_away = 0.0
+        for h in range(max_goals + 1):
+            ph = _poisson_pmf(h, lh)
+            for a in range(max_goals + 1):
+                p = ph * _poisson_pmf(a, la)
+                if h > a:
+                    p_home += p
+                elif h == a:
+                    p_draw += p
+                else:
+                    p_away += p
+        row = np.array([p_home, p_draw, p_away], dtype="float64")
+        row_sum = row.sum()
+        probs[i] = row / row_sum if row_sum > 0 else np.array([1 / 3, 1 / 3, 1 / 3])
+
+    return probs
+
+
+def compute_wdl_metrics(y_true_idx, prob_matrix, label="model"):
+    y_true_idx = np.asarray(y_true_idx, dtype="int64")
+    prob_matrix = np.asarray(prob_matrix, dtype="float64")
+    prob_matrix = np.clip(prob_matrix, 1e-15, 1.0)
+    prob_matrix = prob_matrix / prob_matrix.sum(axis=1, keepdims=True)
+
+    y_pred_idx = prob_matrix.argmax(axis=1)
+    cm = confusion_matrix(y_true_idx, y_pred_idx, labels=[0, 1, 2])
+    precision, recall, f1, support = precision_recall_fscore_support(
+        y_true_idx, y_pred_idx, labels=[0, 1, 2], zero_division=0
+    )
+
+    per_class = {}
+    for idx, cls in enumerate(CLASS_ORDER):
+        per_class[cls] = {
+            "precision": float(precision[idx]),
+            "recall": float(recall[idx]),
+            "f1": float(f1[idx]),
+            "support": int(support[idx]),
+        }
+
+    return {
+        "label": label,
+        "accuracy": float(accuracy_score(y_true_idx, y_pred_idx)),
+        "log_loss": float(log_loss(y_true_idx, prob_matrix, labels=[0, 1, 2])),
+        "confusion_matrix": {
+            "labels": list(CLASS_ORDER),
+            "matrix": cm.tolist(),
+        },
+        "per_class": per_class,
+        "predicted_class_rate": {
+            cls: float((y_pred_idx == idx).mean()) for idx, cls in enumerate(CLASS_ORDER)
+        },
+    }
 
 
 def _rmse(y_true, y_pred):
@@ -140,11 +229,17 @@ def main():
     train = pd.read_csv(DATA_DIR / "train.csv", low_memory=False)
     scores = pd.read_csv(DATA_DIR / "train_target_and_scores.csv", low_memory=False)[["id", "score"]]
     scores["total_goals"] = scores["score"].map(parse_total_goals)
+    parsed = scores["score"].map(parse_score)
+    scores["home_goals"] = parsed.map(lambda x: x[0])
+    scores["away_goals"] = parsed.map(lambda x: x[1])
 
-    df = train.merge(scores[["id", "total_goals"]], on="id", how="inner")
-    df = df.dropna(subset=["total_goals"])
+    df = train.merge(scores[["id", "total_goals", "home_goals", "away_goals"]], on="id", how="inner")
+    df = df.dropna(subset=["total_goals", "home_goals", "away_goals", "target"])
 
     y_all = df["total_goals"].astype("float32")
+    y_home_all = df["home_goals"].astype("float32")
+    y_away_all = df["away_goals"].astype("float32")
+    y_wdl_all = target_to_label_idx(df["target"])
 
     train_idx, valid_idx = time_split_by_match_date(df, valid_ratio=0.2)
     rest_fill_valid = rest_days_impute_values(df, train_idx)
@@ -156,6 +251,10 @@ def main():
 
     X_train, y_train = X_all.iloc[train_idx], y_all.iloc[train_idx]
     X_valid, y_valid = X_all.iloc[valid_idx], y_all.iloc[valid_idx]
+    y_home_train, y_home_valid = y_home_all.iloc[train_idx], y_home_all.iloc[valid_idx]
+    y_away_train, y_away_valid = y_away_all.iloc[train_idx], y_away_all.iloc[valid_idx]
+    y_wdl_valid = y_wdl_all.iloc[valid_idx].to_numpy(dtype="int64")
+    y_wdl_train = y_wdl_all.iloc[train_idx]
 
     pred_upper = float(np.quantile(y_train.to_numpy(), 0.99))
 
@@ -170,6 +269,54 @@ def main():
         "rmse": _rmse(y_valid, pred_valid),
         "r2": float(r2_score(y_valid, pred_valid)),
     }
+
+    # W/D/L: independent Poisson for home/away goals -> match outcome probabilities.
+    home_clip = float(np.quantile(y_home_train.to_numpy(), 0.99))
+    away_clip = float(np.quantile(y_away_train.to_numpy(), 0.99))
+
+    home_model = make_pipeline(StandardScaler(), PoissonRegressor(max_iter=2000))
+    away_model = make_pipeline(StandardScaler(), PoissonRegressor(max_iter=2000))
+    home_model.fit(X_train, y_home_train)
+    away_model.fit(X_train, y_away_train)
+
+    lam_home_valid = clip_predictions(home_model.predict(X_valid), home_clip)
+    lam_away_valid = clip_predictions(away_model.predict(X_valid), away_clip)
+    wdl_probs = poisson_wdl_probs(lam_home_valid, lam_away_valid)
+
+    train_prior = (
+        pd.Series(y_wdl_train.to_numpy(dtype="int64"))
+        .value_counts(normalize=True)
+        .reindex([0, 1, 2], fill_value=0.0)
+        .to_numpy(dtype="float64")
+    )
+    prior_probs = np.tile(train_prior, (len(y_wdl_valid), 1))
+    majority_class = int(train_prior.argmax())
+
+    wdl_metrics = {
+        "validation_split": "time_based_last_20pct_by_match_date",
+        "n_valid": int(len(y_wdl_valid)),
+        "class_order": list(CLASS_ORDER),
+        "primary_metric": "accuracy_and_per_class_f1",
+        "secondary_metric": "log_loss",
+        "actual_class_rate": {
+            cls: float((y_wdl_valid == idx).mean()) for idx, cls in enumerate(CLASS_ORDER)
+        },
+        "train_prior": {cls: float(train_prior[idx]) for idx, cls in enumerate(CLASS_ORDER)},
+        "poisson_bivariate_wdl": compute_wdl_metrics(y_wdl_valid, wdl_probs, label="poisson_bivariate"),
+        "baseline_train_prior": compute_wdl_metrics(y_wdl_valid, prior_probs, label="train_prior"),
+        "baseline_majority_class": {
+            **compute_wdl_metrics(
+                y_wdl_valid,
+                np.eye(len(CLASS_ORDER))[majority_class].reshape(1, -1).repeat(len(y_wdl_valid), axis=0),
+                label=f"majority_{CLASS_ORDER[majority_class]}",
+            ),
+            "majority_class": CLASS_ORDER[majority_class],
+        },
+        "total_goals_poisson_on_valid": poisson_metrics,
+    }
+    (OUT_DIR / "wdl_metrics.json").write_text(
+        json.dumps(wdl_metrics, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
 
     rest_fill_full = rest_days_impute_values(df)
     league_map_full, global_mean_full = league_goal_encoding(df, y_all)
@@ -220,10 +367,20 @@ def main():
     out.to_csv(OUT_DIR / "preds_test.csv", index=False)
 
     print("Saved:", OUT_DIR / "metrics.json")
+    print("Saved:", OUT_DIR / "wdl_metrics.json")
     print("Saved:", OUT_DIR / "preds_test.csv")
     print(
         "Valid MAE -> Poisson:", round(poisson_metrics["mae"], 4),
         "| Baseline:", round(metrics["baseline_mae"], 4),
+    )
+    wdl = wdl_metrics["poisson_bivariate_wdl"]
+    print(
+        "Valid W/D/L -> Accuracy:", round(wdl["accuracy"], 4),
+        "| Log-loss:", round(wdl["log_loss"], 4),
+        "| F1 (home/draw/away):",
+        round(wdl["per_class"]["home"]["f1"], 3),
+        round(wdl["per_class"]["draw"]["f1"], 3),
+        round(wdl["per_class"]["away"]["f1"], 3),
     )
 
 
