@@ -298,11 +298,6 @@ def main():
         "class_order": list(CLASS_ORDER),
         "primary_metric": "accuracy_and_per_class_f1",
         "secondary_metric": "log_loss",
-        "note_log_loss_usage": (
-            "Pipeline total_goals dùng MAE/RMSE/R², không dùng log-loss. "
-            "Log-loss chỉ áp dụng cho W/D/L khi có xác suất 3 lớp (Poisson bivariate). "
-            "Notebook football_match_probability_solution.ipynb dùng multi-class log-loss làm metric chính."
-        ),
         "actual_class_rate": {
             cls: float((y_wdl_valid == idx).mean()) for idx, cls in enumerate(CLASS_ORDER)
         },
