@@ -1,12 +1,12 @@
 # Total Goals Linear Regression — Implementation Plan
 
-> **Mục tiêu:** Dự đoán **tổng số bàn thắng** (`total_goals`) cho từng trận bóng đá từ lịch sử 10 trận gần nhất và metadata trận, sử dụng `PoissonRegressor` phù hợp count data.
+> **Mục tiêu:** Dự đoán **tổng số bàn thắng** mỗi trận dựa trên phong độ gần đây của hai đội (10 trận gần nhất) và thông tin trận đấu, sử dụng mô hình `PoissonRegressor`.
 
 ---
 
 ## 0. Executive Summary
 
-Bài toán là **regression trên count data**: dự đoán tổng bàn (`home_goals + away_goals`) từ dữ liệu lịch sử đa giải (2019–2026).
+Bài toán là **regression trên count data**: dự đoán tổng bàn (`home_goals + away_goals`) từ bộ dataset Kaggle chuẩn (2019–2021).
 
 | Thành phần | Chi tiết |
 |------------|----------|

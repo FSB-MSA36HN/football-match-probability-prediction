@@ -1,6 +1,6 @@
 # Football Match Probability Prediction — Full Implementation Plan for AI Agent
 
-> **Goal:** Xây dựng một notebook chạy end-to-end để dự đoán xác suất **home / draw / away** cho từng trận bóng đá, tối ưu theo **multi-class log-loss**, và xuất file submission đúng format của `output_example.csv`.
+> **Goal:** Xây dựng một notebook chạy end-to-end để dự đoán xác suất **home / draw / away** cho từng trận bóng đá, tối ưu theo **multi-class log-loss**, và xuất file submission đúng format của `sample_submission.csv` (Kaggle).
 
 ---
 
@@ -26,12 +26,12 @@ Chiến lược tốt nhất nên đi theo hướng **strong tabular baseline tr
 
 ### 1.1 Input Files
 
-Notebook phải đọc 3 file:
+Notebook phải đọc 3 file trong `dataset/`:
 
 ```text
-train.csv
-test.csv
-output_example.csv
+dataset/train.csv
+dataset/test.csv
+dataset/sample_submission.csv
 ```
 
 ### 1.2 Observed Schema From Provided Files
@@ -39,10 +39,12 @@ output_example.csv
 Từ dữ liệu đính kèm:
 
 ```text
-train.csv:          144,290 rows x 191 columns
-test.csv:            72,711 rows x 189 columns
-output_example.csv:  72,711 rows x 4 columns
+train.csv:              110,938 rows x 190 columns
+test.csv:                72,711 rows x 189 columns
+sample_submission.csv:   72,711 rows x 4 columns
 ```
+
+Phạm vi ngày train: **2019-12-01 .. 2021-05-01** (bộ Kaggle chuẩn).
 
 `train.csv` có thêm 2 cột không có trong test:
 
@@ -68,7 +70,7 @@ id,home,draw,away
 
 Yêu cầu bắt buộc:
 
-- Giữ nguyên thứ tự `id` như trong `output_example.csv` hoặc `test.csv`.
+- Giữ nguyên thứ tự `id` như trong `sample_submission.csv` hoặc `test.csv`.
 - Có đúng 4 cột: `id`, `home`, `draw`, `away`.
 - Mỗi dòng: `home + draw + away = 1.0`.
 - Mỗi xác suất nằm trong `[0, 1]`.
@@ -168,10 +170,10 @@ Nếu môi trường không có GPU hoặc thiếu TensorFlow/PyTorch, notebook 
 Tạo config rõ ràng:
 
 ```python
-DATA_DIR = Path(".")
+DATA_DIR = Path("dataset")
 TRAIN_PATH = DATA_DIR / "train.csv"
 TEST_PATH = DATA_DIR / "test.csv"
-OUTPUT_EXAMPLE_PATH = DATA_DIR / "output_example.csv"
+SAMPLE_SUBMISSION_PATH = DATA_DIR / "sample_submission.csv"
 SUBMISSION_PATH = DATA_DIR / "submission.csv"
 
 RANDOM_STATE = 42
@@ -195,17 +197,17 @@ Yêu cầu:
 ```python
 train = pd.read_csv(TRAIN_PATH, low_memory=False)
 test = pd.read_csv(TEST_PATH, low_memory=False)
-output_example = pd.read_csv(OUTPUT_EXAMPLE_PATH)
+sample_submission = pd.read_csv(SAMPLE_SUBMISSION_PATH)
 ```
 
 ## B2. Validate Required Columns
 
 Kiểm tra:
 
-- `id` tồn tại trong train/test/output_example.
+- `id` tồn tại trong train/test/sample_submission.
 - `target` tồn tại trong train.
 - `target` chỉ gồm `home`, `draw`, `away`.
-- `output_example` có đúng cột `id`, `home`, `draw`, `away`.
+- `sample_submission` có đúng cột `id`, `home`, `draw`, `away`.
 
 ## B3. Print Overview
 
@@ -1179,14 +1181,14 @@ submission = pd.DataFrame({
 Align to output example:
 
 ```python
-submission = output_example[["id"]].merge(submission, on="id", how="left")
+submission = sample_submission[["id"]].merge(submission, on="id", how="left")
 ```
 
 Validate:
 
 ```python
 assert list(submission.columns) == ["id", "home", "draw", "away"]
-assert submission.shape[0] == output_example.shape[0]
+assert submission.shape[0] == sample_submission.shape[0]
 assert submission[["home", "draw", "away"]].notna().all().all()
 assert np.allclose(submission[["home", "draw", "away"]].sum(axis=1), 1.0)
 ```
@@ -1409,7 +1411,7 @@ Log-loss phạt rất nặng nếu model dự đoán xác suất gần 0 cho cla
 Dùng prompt dưới đây để giao task cho AI coding agent.
 
 ```text
-You are an expert machine learning engineer. Build a complete end-to-end Python notebook for football match probability prediction using the provided files: train.csv, test.csv, and output_example.csv.
+You are an expert machine learning engineer. Build a complete end-to-end Python notebook for football match probability prediction using the provided files: dataset/train.csv, dataset/test.csv, and dataset/sample_submission.csv.
 
 Goal:
 - Predict multi-class probabilities for target classes: home, draw, away.
@@ -1421,7 +1423,7 @@ Dataset facts:
 - train.csv has columns target and score that are not present in test.csv.
 - Use target as label.
 - Never use score as a feature because it leaks the actual match result.
-- test.csv must be predicted and aligned with output_example.csv.
+- test.csv must be predicted and aligned with sample_submission.csv.
 
 Implementation requirements:
 1. Load data with pandas and validate schema.
@@ -1484,7 +1486,7 @@ https://optuna.readthedocs.io/
 Notebook is accepted only if:
 
 ```text
-[ ] It loads train/test/output_example successfully.
+[ ] It loads train/test/sample_submission successfully.
 [ ] It removes target and score from feature columns.
 [ ] It builds engineered features from both home and away 10-match histories.
 [ ] It trains at least one LightGBM multiclass model.
@@ -1492,6 +1494,6 @@ Notebook is accepted only if:
 [ ] It generates final probabilities for test.
 [ ] It validates that probabilities are finite, non-negative, <= 1, and row-sum to 1.
 [ ] It writes submission.csv.
-[ ] submission.csv has exactly the same id count as output_example.csv.
+[ ] submission.csv has exactly the same id count as sample_submission.csv.
 [ ] submission.csv has exactly columns: id, home, draw, away.
 ```
