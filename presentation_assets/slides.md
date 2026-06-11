@@ -33,7 +33,7 @@ Hook: Bóng đá khó dự đoán — nhưng ta vẫn có thể beat baseline.
 **Tại sao quan trọng:**
 - Over/Under betting analytics
 - Fantasy football
-- Input cho mô hình W/D/L (hướng mở rộng)
+- Input cho mô hình W/D/L (Thắng/Hòa/Thua — hướng mở rộng)
 
 **Mục tiêu:**
 - MAE thấp hơn baseline (predict mean)
@@ -248,5 +248,5 @@ Không tránh thừa nhận hạn chế.
 
 <!--
 Timing: 11:45–12:00 (~15 giây) + Q&A 5–8 phút
-Tổng trình bày ≤ 12 phút (speaker notes: presentation_speaker_notes.md)
+Tổng trình bày ≤ 12 phút (speaker notes: presentation_plan.md; Q&A: prepare_questions.md)
 -->

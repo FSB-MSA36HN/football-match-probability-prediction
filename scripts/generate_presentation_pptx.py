@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate presentation_total_goals.pptx from outline §2 (THA-504)."""
+"""Generate presentation_total_goals.pptx from presentation_plan.md (THA-504)."""
 
 from pathlib import Path
 
@@ -129,7 +129,7 @@ def main():
         "Vấn đề & mục tiêu",
         [
             "Vấn đề: Dự đoán tổng số bàn thắng trước khi trận diễn ra",
-            "Ứng dụng: Over/Under betting, fantasy, input W/D/L",
+            "Ứng dụng: Over/Under betting, fantasy, input W/D/L (Thắng/Hòa/Thua)",
             "Mục tiêu: MAE < baseline; pipeline reproducible (Run All notebook)",
         ],
         "Timing 0:30–1:30.",

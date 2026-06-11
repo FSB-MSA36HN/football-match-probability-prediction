@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export EDA / metric charts for presentation slides (THA-503)."""
+"""Export EDA / metric charts for presentation_plan.md slides (THA-503)."""
 
 from __future__ import annotations
 
