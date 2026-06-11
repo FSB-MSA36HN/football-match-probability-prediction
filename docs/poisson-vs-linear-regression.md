@@ -2,8 +2,6 @@
 
 **Tóm tắt:** Tổng số bàn là **dữ liệu đếm** (0, 1, 2, …). Hồi quy tuyến tính thường (OLS) có thể dự đoán số âm; `PoissonRegressor` luôn cho kết quả ≥ 0 và dùng loss phù hợp dữ liệu đếm. Đây là lý do pipeline chọn Poisson.
 
-> Đọc metric đánh giá: [total-goals-metrics.md](./total-goals-metrics.md)
-
 ---
 
 ## 1. Bài toán là gì?
