@@ -2,3 +2,7 @@ __pycache__/
 *.py[cod]
 .DS_Store
 .ip
+.ipynb_checkpoints
+
+# Large archive dataset — keep local only (not in Kaggle pipeline)
+dataset/archive/full_train_extended_2019_2026.csv
