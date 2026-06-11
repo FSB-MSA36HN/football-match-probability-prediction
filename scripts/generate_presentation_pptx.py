@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate presentation_total_goals.pptx from presentation_plan.md (THA-504)."""
+"""Generate presentation_total_goals.pptx from presentation_plan.md (THA-504, THA-559)."""
 
 from pathlib import Path
 
@@ -112,6 +112,58 @@ def add_results_slide(prs):
     slide.notes_slide.notes_text_frame.text = "Timing 8:00–9:30. Số từ metrics.json."
 
 
+def add_wdl_results_slide(prs):
+    slide = prs.slides.add_slide(prs.slide_layouts[5])
+    title_box = slide.shapes.add_textbox(Inches(0.5), Inches(0.3), Inches(9), Inches(0.8))
+    title_box.text_frame.text = "Bonus — Kết quả OOF & takeaway"
+    title_box.text_frame.paragraphs[0].font.size = Pt(32)
+    title_box.text_frame.paragraphs[0].font.bold = True
+
+    headers = ["Model", "OOF Log-Loss"]
+    rows = [
+        ["Uniform 1/3", "1.099"],
+        ["Train prior", "1.073"],
+        ["LightGBM", "1.023"],
+        ["CatBoost", "1.005"],
+        ["Ensemble", "1.005"],
+    ]
+    table = slide.shapes.add_table(6, 2, Inches(0.8), Inches(1.2), Inches(3.8), Inches(2.8)).table
+    for j, h in enumerate(headers):
+        cell = table.cell(0, j)
+        cell.text = h
+        cell.text_frame.paragraphs[0].font.bold = True
+        cell.text_frame.paragraphs[0].font.size = Pt(16)
+    for i, row in enumerate(rows, start=1):
+        for j, val in enumerate(row):
+            cell = table.cell(i, j)
+            cell.text = val
+            cell.text_frame.paragraphs[0].font.size = Pt(16)
+            if row[0] == "Ensemble":
+                cell.text_frame.paragraphs[0].font.bold = True
+
+    bullets = slide.shapes.add_textbox(Inches(0.8), Inches(4.2), Inches(4.2), Inches(1.2))
+    tf = bullets.text_frame
+    tf.word_wrap = True
+    for i, line in enumerate(
+        [
+            "Accuracy OOF: ~48.9% | Balanced Accuracy: ~42.1%",
+            "Draw recall ~5.7% — mô hình thiên về home",
+            "Log-Loss tốt ≠ dự đoán nhãn draw tốt",
+        ]
+    ):
+        p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+        p.text = line
+        p.font.size = Pt(14)
+
+    img_path = ASSETS / "wdl_logloss_comparison.png"
+    if img_path.exists():
+        slide.shapes.add_picture(str(img_path), Inches(5.0), Inches(1.2), width=Inches(4.5))
+
+    slide.notes_slide.notes_text_frame.text = (
+        "Timing +2:45–+3:45. Số liệu theo probability_time_series_plan.md — OOF."
+    )
+
+
 def main():
     prs = Presentation()
     prs.slide_width = Inches(10)
@@ -222,18 +274,60 @@ def main():
             ["Poisson đơn giản", "NegBin, gradient boosting"],
             ["Chưa ensemble", "LightGBM (như W/D/L)"],
         ],
-        "Timing 11:00–11:45.",
+        "Timing 11:00–11:45. Gợi ý chuyển: phần bonus W/D/L.",
     )
+
+    add_table_slide(
+        prs,
+        "Bonus — Bối cảnh: Tổng bàn → W/D/L",
+        ["Thành phần", "Chi tiết"],
+        [
+            ["Bài toán", "Phân loại 3 lớp: home / draw / away"],
+            ["Đầu ra", "Ma trận xác suất [p_home, p_draw, p_away] (tổng = 1)"],
+            ["Metric", "Multi-class Log-Loss (không chỉ Accuracy)"],
+            ["Liên kết", "Total Goals → có bao nhiêu bàn; W/D/L → ai thắng"],
+        ],
+        "Timing +0:00–+0:45. Phần bonus GBDT — LightGBM + CatBoost.",
+    )
+
+    add_table_slide(
+        prs,
+        "Bonus — Feature engineering",
+        ["Nhóm", "Ví dụ feature", "Lý do"],
+        [
+            ["Phong độ", "points_avg_5, win_rate_10, goals_for_avg_3", "Form gần đây"],
+            ["Rating", "rating_diff_avg, rating_diff_std_10", "Chênh sức mạnh"],
+            ["Bối cảnh", "same_coach_rate_10, rest_days_avg_5", "Ổn định HLV, lịch thi đấu"],
+            ["Đối chiếu", "diff_points_avg_5, venue_form_diff", "Home − away"],
+        ],
+        "Timing +0:45–+1:45. Anti-leakage: loại score và target.",
+    )
+
+    add_table_slide(
+        prs,
+        "Bonus — LightGBM + CatBoost & validation",
+        ["Chiến lược", "Mục đích"],
+        [
+            ["Baseline uniform 1/3 & train-prior", "So sánh tối thiểu"],
+            ["Stratified 5-Fold OOF", "Đánh giá Log-Loss; tối ưu trọng số ensemble"],
+            ["Time holdout 20% cuối", "Phát hiện temporal drift"],
+        ],
+        "Timing +1:45–+2:45. Ensemble blend LGBM + CatBoost; clip + normalize.",
+    )
+
+    add_wdl_results_slide(prs)
 
     slide = prs.slides.add_slide(prs.slide_layouts[0])
     slide.shapes.title.text = "Kết luận & Q&A"
     slide.placeholders[1].text = (
-        "1. Bài toán rõ — regression total goals\n"
-        "2. Pipeline reproducible — time split, anti-leakage\n"
-        "3. Poisson beat baseline — MAE 1.362 vs 1.406\n\n"
+        "1. Bài toán rõ — regression total goals cho WC 2026; đo MAE/RMSE/R²\n"
+        "2. Pipeline reproducible — time split, anti-leakage, notebook Run All\n"
+        "3. Poisson beat baseline — MAE 1.362 vs 1.406\n"
+        "4. Bonus W/D/L — GBDT ensemble, Log-Loss 1.005 OOF\n\n"
+        "Ecosystem: Total goals → W/D/L probability (submission Kaggle)\n\n"
         "Cảm ơn — Mở phần hỏi đáp"
     )
-    slide.notes_slide.notes_text_frame.text = "Timing 11:45–12:00 + Q&A."
+    slide.notes_slide.notes_text_frame.text = "Timing 14:45–15:00 + Q&A."
 
     prs.save(OUT)
     print(f"Wrote {OUT} ({len(prs.slides)} slides)")
