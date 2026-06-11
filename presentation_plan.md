@@ -1,18 +1,40 @@
 # Kế hoạch thuyết trình — Dự đoán tổng số bàn thắng (Total Goals)
 
-## Slide deck (12 slide + 4 slide bonus W/D/L)
+## Slide deck (11 slide + 4 slide bonus W/D/L)
+
+## Phân công người nói
+
+| Người | Slides | Nội dung |
+|-------|--------|----------|
+| **Anh Đức** | 1, 2, 3, 12 | Giới thiệu · Vấn đề & mục tiêu · Dữ liệu · Kết luận & Q&A |
+| **Hòa** | 4, 5, 6, 7 | EDA · Feature engineering · Anti-leakage · Chọn model |
+| **Hiệp** | 8, 9, 11 | Kết quả · Post-processing · Hạn chế |
+| **Hải** | B1–B4 | Bonus W/D/L |
+
+**Timeline (~15 phút + Q&A):**
+
+| Phút | Người | Slides | Tóm tắt |
+|------|-------|--------|---------|
+| 0:00–3:00 | Anh Đức | 1–3 | Hook WC 2026 + data story |
+| 3:00–8:00 | Hòa | 4–7 | EDA → features → leakage → Poisson |
+| 8:00–10:45 | Hiệp | 8, 9, 11 | Metrics, output, hạn chế → bonus |
+| 10:45–14:45 | Hải | B1–B4 | Bonus W/D/L |
+| 14:45–15:00 | Anh Đức | 12 | Kết luận + Q&A |
 
 ### Slide 1 — Tiêu đề
+
+**Người nói:** Anh Đức
 
 #### Nội dung
 
 - Tên project: _Football Match Probability Prediction — Total Goals_
 - Tên người trình bày, môn học, ngày
-- Context: Machine Learning, Football
+- Context: Machine Learning · **World Cup 2026**
+- Timeline 4 người nói (bảng trên)
 
 #### Nội dung chi tiết
 
-**Câu chuyện cốt lõi:** Từ ~110k trận bóng đá đa giải Kaggle (2019–2021), chúng ta xây pipeline ML dự đoán **tổng số bàn thắng** mỗi trận — dựa trên phong độ gần đây của hai đội (10 trận gần nhất) và thông tin trận đấu, với ứng dụng thực tế cho betting analytics, fantasy, và là bước đệm cho dự đoán xác suất W/D/L (Win/Draw/Loss — Thắng/Hòa/Thua).
+**Câu chuyện cốt lõi:** Từ lịch sử trận đấu đa giải **2019–2026**, chúng ta xây pipeline ML phục vụ **phân tích và dự đoán mùa World Cup 2026** — bắt đầu với bài regression dự đoán **tổng số bàn thắng** mỗi trận, dựa trên phong độ gần đây của hai đội (10 trận gần nhất) và thông tin trận đấu. Đây là nền tảng kỹ thuật trước khi mở rộng sang xác suất W/D/L (Win/Draw/Loss — Thắng/Hòa/Thua). **Không trình bày kết quả dự đoán WC 2026** trong buổi thuyết trình — chỉ giới thiệu phương pháp và kết quả validate trên tập lịch sử.
 
 **Điểm nhấn cần truyền tải (preview toàn bộ bài):**
 
@@ -32,7 +54,8 @@
 
 - Chào hội đồng / lớp. Hôm nay em trình bày nhánh **Total Goals** trong project _Football Match Probability Prediction_.
 - Bài toán: dự đoán **tổng số bàn thắng** mỗi trận dựa trên phong độ gần đây của hai đội và thông tin trận — dữ liệu từ 110.938 trận bóng đá đa giải Kaggle (2019–2021).
-- Context: môn Machine Learning, hướng ứng dụng World Cup 2026.
+- Context: môn Machine Learning; **mục tiêu ứng dụng chính là phân tích & dự đoán World Cup 2026**.
+- Giới thiệu nhanh timeline 4 người nói (Anh Đức → Hòa → Hiệp → Hải → Anh Đức).
 
 **Gợi ý chuyển slide:**
 
@@ -46,6 +69,8 @@
 ---
 
 ### Slide 2 — Vấn đề & mục tiêu
+
+**Người nói:** Anh Đức
 
 #### Nội dung
 
@@ -95,24 +120,44 @@
 
 ### Slide 3 — Dữ liệu
 
+**Người nói:** Anh Đức
+
 #### Nội dung
 
-- Nguồn: lịch sử trận đấu đa giải Kaggle **2019–2021**
-- Quy mô: 110.938 train, 72.711 test
-- Cấu trúc: static features + 10 trận lịch sử mỗi đội
+- Nguồn: lịch sử trận đấu đa giải **2019–2026** (phục vụ mô hình WC 2026)
+- Quy mô pipeline hiện tại: 110.938 train, 72.711 test (Kaggle 2019–2021)
+- Cấu trúc: metadata trận + 10 trận lịch sử mỗi đội (~190 cột)
 - Target: parse `score` → `total_goals`
+- **Ảnh preview:** `dataset_preview.png` (sample rows / schema visual)
 
 #### Nội dung chi tiết
 
-**Nguồn:** Bộ dataset Kaggle chuẩn (4 file trong `dataset/`), phạm vi thời gian **2019–2021** (train: 12/2019–05/2021; test: 05/2021–11/2021).
+**Framing WC 2026:** Dữ liệu lịch sử 2019–2026 huấn luyện và validate pipeline; mục tiêu cuối là **dự đoán trận World Cup 2026** — **không chia sẻ kết quả dự đoán WC** trong buổi thuyết trình.
+
+| Giai đoạn | Phạm vi dữ liệu | Vai trò |
+| --------- | --------------- | ------- |
+| 2019–2021 | Kaggle train/test (~110k / ~73k) | Huấn luyện & validate pipeline total goals (số liệu chính thức buổi thuyết trình) |
+| 2022–2025 | Lịch sử bổ sung (extended dataset) | Cập nhật phong độ, pattern giải — chuẩn bị cho WC |
+| 2026 | World Cup & giải liên quan | **Mục tiêu dự đoán** — không trình bày output |
+
+**File pipeline hiện tại (`dataset/`):**
 
 | File                                  | Quy mô       | Ghi chú                      |
 | ------------------------------------- | ------------ | ---------------------------- |
-| `dataset/train.csv`                   | 110,938 trận | Features + lịch sử           |
+| `dataset/train.csv`                   | 110,938 trận | Features + lịch sử 10 trận   |
 | `dataset/train_target_and_scores.csv` | 110,938      | `id`, `score` (format `H-A`) |
 | `dataset/test.csv`                    | 72,711 trận  | Không có target              |
 
-**Visual:** Bảng schema đơn giản; histogram phân phối `total_goals` (mean ≈ 2.8).
+**Bảng nhóm cột chính trong `train.csv` (không liệt kê 180+ cột raw):**
+
+| Nhóm | Ví dụ cột | Ý nghĩa |
+| ---- | --------- | ------- |
+| Metadata trận | `id`, `home_team_name`, `away_team_name`, `match_date`, `league_name`, `league_id`, `is_cup` | Thông tin trận hiện tại |
+| HLV | `home_team_coach_id`, `away_team_coach_id` | Định danh HLV hai đội |
+| Lịch sử home (×10) | `home_team_history_match_date_*`, `is_play_home_*`, `goal_*`, `opponent_goal_*`, `rating_*` | 10 trận gần nhất đội nhà |
+| Lịch sử away (×10) | `away_team_history_*` (cùng pattern) | 10 trận gần nhất đội khách |
+
+**Visual:** `dataset_preview.png` (placeholder — CTO export); histogram phân phối `total_goals` (mean ≈ 2.8).
 
 #### Speaker note
 
@@ -139,8 +184,11 @@
 
 ### Slide 4 — EDA highlights
 
+**Người nói:** Hòa
+
 #### Nội dung
 
+- **EDA (Exploratory Data Analysis — Phân tích khám phá dữ liệu):** bước đầu tiên trước khi model
 - Phân phối `total_goals`: lệch phải, mode quanh 2–3 bàn
 - % trận cup vs league
 - Missing rate các cột lịch sử (nếu có)
@@ -148,8 +196,9 @@
 
 #### Nội dung chi tiết
 
-**Thông điệp:** Dữ liệu count, không Gaussian — ảnh hưởng lựa chọn model.
+**Thông điệp:** EDA giúp hiểu bản chất dữ liệu trước khi chọn model — target là count data, không Gaussian.
 
+- **EDA (Exploratory Data Analysis — Phân tích khám phá dữ liệu):** khám phá phân phối, missing, temporal pattern trước khi feature engineering
 - Phân phối `total_goals`: lệch phải (right-skewed), mode quanh **2–3 bàn** — đa số trận ít bàn, thỉnh thoảng có trận bùng nổ 5–7 bàn
 - Cup vs league: tỷ lệ trận cup khác league — có flag `is_cup` trong features
 - Missing: một số cột rest days có missing — xử lý impute median **chỉ trên train** (slide leakage)
@@ -162,6 +211,7 @@
 
 **Nói gì:**
 
+- **EDA (Exploratory Data Analysis — Phân tích khám phá dữ liệu):** Bước khám phá dữ liệu trước khi model — xem phân phối, missing, pattern thời gian.
 - **Phân phối `total_goals`:** Lệch phải (right-skewed), mode quanh **2–3 bàn** — đa số trận ít bàn, thỉnh thoảng có trận bùng nổ 5–7 bàn.
 - **Cup vs league:** Tỷ lệ trận cup khác league — em có flag `is_cup` trong features.
 - **Missing:** Một số cột rest days có missing — xử lý impute median **chỉ trên train** (sẽ nói ở slide leakage).
@@ -179,20 +229,22 @@
 
 ### Slide 5 — Feature engineering
 
+**Người nói:** Hòa
+
 #### Nội dung
 
 - Sơ đồ: _10 trận lịch sử → aggregate stats → 18 features_
-- 4 nhóm feature (side stats, aggregate, league encoding, flags)
+- 4 nhóm feature (side stats, aggregate, league encoding, flags) — có cột **Ý nghĩa**
 - **Quyết định thiết kế:** Bỏ win/draw/points vì không predict số bàn
 
 #### Nội dung chi tiết
 
-| Nhóm            | Features                                                         | Lý do chọn                                    |
-| --------------- | ---------------------------------------------------------------- | --------------------------------------------- |
-| Side stats (×2) | avg goals for/against, goal diff, home rate, cup rate, rest days | Phản ánh phong độ ghi bàn & phòng thủ gần đây |
-| Aggregate       | sum_avg_goals_for, sum_avg_goals_against                         | Tổng hợp sức tấn công/phòng thủ hai đội       |
-| League          | league_goal_rate (mean-encoding, train-only)                     | Mỗi giải có nhịp bàn khác nhau                |
-| Flags           | is_cup, missing rest days                                        | Cup thường khác league; xử lý missing         |
+| Nhóm            | Features                                                         | Ý nghĩa                                       | Lý do chọn                                    |
+| --------------- | ---------------------------------------------------------------- | --------------------------------------------- | --------------------------------------------- |
+| Side stats (×2) | avg goals for/against, goal diff, home rate, cup rate, rest days | Phong độ ghi bàn, phòng thủ, sân nhà, lịch nghỉ | Phản ánh phong độ ghi bàn & phòng thủ gần đây |
+| Aggregate       | sum_avg_goals_for, sum_avg_goals_against                         | Tổng sức tấn công/phòng thủ hai đội           | Tổng hợp sức tấn công/phòng thủ hai đội       |
+| League          | league_goal_rate (mean-encoding, train-only)                     | Nhịp bàn trung bình theo giải                 | Mỗi giải có nhịp bàn khác nhau                |
+| Flags           | is_cup, missing rest days                                        | Trận cup; cờ thiếu ngày nghỉ                  | Cup thường khác league; xử lý missing         |
 
 **Cố ý loại bỏ:** `win_rate`, `draw_rate`, `points_per_game`, rating, coach — không liên quan trực tiếp số bàn.
 
@@ -200,26 +252,26 @@
 
 **Slide backup — 18 features (nếu bị hỏi sâu):**
 
-| #   | Feature                    | Nhóm            |
-| --- | -------------------------- | --------------- |
-| 1   | `is_cup`                   | Flags           |
-| 2   | `home_missing_rest_days`   | Flags           |
-| 3   | `away_missing_rest_days`   | Flags           |
-| 4   | `home_avg_goals_for`       | Side stats      |
-| 5   | `away_avg_goals_for`       | Side stats      |
-| 6   | `home_avg_goals_against`   | Side stats      |
-| 7   | `away_avg_goals_against`   | Side stats      |
-| 8   | `home_avg_goal_diff`       | Side stats      |
-| 9   | `away_avg_goal_diff`       | Side stats      |
-| 10  | `home_hist_play_home_rate` | Side stats      |
-| 11  | `away_hist_play_home_rate` | Side stats      |
-| 12  | `home_hist_cup_rate`       | Side stats      |
-| 13  | `away_hist_cup_rate`       | Side stats      |
-| 14  | `home_days_since_last`     | Side stats      |
-| 15  | `away_days_since_last`     | Side stats      |
-| 16  | `sum_avg_goals_for`        | Aggregate       |
-| 17  | `sum_avg_goals_against`    | Aggregate       |
-| 18  | `league_goal_rate`         | League encoding |
+| #   | Feature                    | Nhóm            | Ý nghĩa |
+| --- | -------------------------- | --------------- | ------- |
+| 1   | `is_cup`                   | Flags           | Trận cup (1) hay league (0) |
+| 2   | `home_missing_rest_days`   | Flags           | Thiếu dữ liệu ngày nghỉ đội nhà |
+| 3   | `away_missing_rest_days`   | Flags           | Thiếu dữ liệu ngày nghỉ đội khách |
+| 4   | `home_avg_goals_for`       | Side stats      | TB bàn ghi được (10 trận) — đội nhà |
+| 5   | `away_avg_goals_for`       | Side stats      | TB bàn ghi được — đội khách |
+| 6   | `home_avg_goals_against`   | Side stats      | TB bàn thủng lưới — đội nhà |
+| 7   | `away_avg_goals_against`   | Side stats      | TB bàn thủng lưới — đội khách |
+| 8   | `home_avg_goal_diff`       | Side stats      | TB hiệu số bàn — đội nhà |
+| 9   | `away_avg_goal_diff`       | Side stats      | TB hiệu số bàn — đội khách |
+| 10  | `home_hist_play_home_rate` | Side stats      | Tỷ lệ đá sân nhà trong 10 trận |
+| 11  | `away_hist_play_home_rate` | Side stats      | Tỷ lệ đá sân nhà — đội khách |
+| 12  | `home_hist_cup_rate`       | Side stats      | Tỷ lệ trận cup trong lịch sử |
+| 13  | `away_hist_cup_rate`       | Side stats      | Tỷ lệ trận cup — đội khách |
+| 14  | `home_days_since_last`     | Side stats      | Số ngày từ trận trước — đội nhà |
+| 15  | `away_days_since_last`     | Side stats      | Số ngày từ trận trước — đội khách |
+| 16  | `sum_avg_goals_for`        | Aggregate       | Tổng TB bàn ghi hai đội |
+| 17  | `sum_avg_goals_against`    | Aggregate       | Tổng TB bàn thủng lưới hai đội |
+| 18  | `league_goal_rate`         | League encoding | TB total goals theo giải (train-only) |
 
 #### Speaker note
 
@@ -242,6 +294,8 @@
 ---
 
 ### Slide 6 — Tránh leakage
+
+**Người nói:** Hòa
 
 #### Nội dung
 
@@ -294,6 +348,8 @@ Load & merge train + scores
 
 ### Slide 7 — Lựa chọn model
 
+**Người nói:** Hòa
+
 #### Nội dung
 
 - **Baseline:** Predict mean total_goals mọi trận
@@ -334,6 +390,8 @@ Load & merge train + scores
 ---
 
 ### Slide 8 — Kết quả
+
+**Người nói:** Hiệp
 
 #### Nội dung
 
@@ -384,11 +442,14 @@ Load & merge train + scores
 
 ### Slide 9 — Post-processing & output
 
+**Người nói:** Hiệp
+
 #### Nội dung
 
 - Clip prediction vào `[0, p99(train)]` — tránh outlier blowout
 - Full refit trên toàn labeled train trước khi predict test
 - Output: `metrics.json`, `preds_test.csv`
+- Pipeline reproducible: notebook Run All (1 bullet, không tách slide riêng)
 
 #### Nội dung chi tiết
 
@@ -411,6 +472,7 @@ Load & merge train + scores
 - **Artifacts:**
   - `output/metrics.json` — metric và metadata pipeline.
   - `output/preds_test.csv` — prediction cho ~72k trận test.
+- **Reproducible (1 bullet):** Notebook `total_goals_linear_regression_solution.ipynb` — Run All, self-contained (`VALID_RATIO=0.2`).
 
 **Demo ngắn (optional):**
 
@@ -418,59 +480,13 @@ Load & merge train + scores
 
 **Gợi ý chuyển slide:**
 
-> "Toàn bộ pipeline nằm trong một notebook — ai cũng chạy lại được."
-
----
-
-### Slide 10 — Pipeline & reproducibility
-
-#### Nội dung
-
-- Notebook `total_goals_linear_regression_solution.ipynb` — Run All
-- Self-contained, không import external script
-- Config: `DATA_DIR`, `OUT_DIR`, `VALID_RATIO=0.2`, `RANDOM_STATE=42`
-
-#### Nội dung chi tiết
-
-**Artifacts trong repo:**
-
-| File                                           | Vai trò khi thuyết trình           |
-| ---------------------------------------------- | ---------------------------------- |
-| `total_goals_linear_regression_solution.ipynb` | Demo live / screenshot pipeline    |
-| `total_goals_linear_regression_plan.md`        | Tham chiếu thiết kế                |
-| `output/metrics.json`                          | Số liệu chính xác cho slide metric |
-| `output/preds_test.csv`                        | Ví dụ prediction                   |
-
-- Notebook: `total_goals_linear_regression_solution.ipynb` — **Run All** từ đầu đến cuối
-- **Self-contained:** Không import script ngoài repo; config rõ ràng: `DATA_DIR`, `OUT_DIR`, `VALID_RATIO = 0.2`, `RANDOM_STATE = 42`
-- Người khác clone repo, chạy notebook → nhận cùng `metrics.json` và `preds_test.csv`
-
-**Thông điệp:** Người khác chạy lại được, không phải "magic notebook".
-
-#### Speaker note
-
-**Timing:** 10:15 – 11:00 (~45 giây)
-
-**Nói gì:**
-
-- Notebook: `total_goals_linear_regression_solution.ipynb` — **Run All** từ đầu đến cuối.
-- **Self-contained:** Không import script ngoài repo; config rõ ràng:
-  - `DATA_DIR`, `OUT_DIR`
-  - `VALID_RATIO = 0.2`
-  - `RANDOM_STATE = 42`
-- Người khác clone repo, chạy notebook → nhận cùng `metrics.json` và `preds_test.csv`.
-
-**Thông điệp chính:**
-
-> "Không phải magic notebook — mọi bước có thể audit và reproduce."
-
-**Gợi ý chuyển slide:**
-
-> "Trước khi kết luận, em thừa nhận hạn chế và hướng cải thiện."
+> "Trước khi sang phần bonus, em thừa nhận hạn chế và hướng cải thiện."
 
 ---
 
 ### Slide 11 — Hạn chế & hướng cải thiện
+
+**Người nói:** Hiệp
 
 #### Nội dung
 
@@ -518,6 +534,8 @@ Load & merge train + scores
 
 ### Slide B1 — Bối cảnh bonus: Từ tổng bàn → xác suất W/D/L
 
+**Người nói:** Hải
+
 #### Nội dung
 
 - **Vị trí:** Phần bonus — thuật toán nâng cao (GBDT), không nằm trong chương trình cơ bản
@@ -560,6 +578,8 @@ Load & merge train + scores
 ---
 
 ### Slide B2 — Feature engineering: Chuỗi thời gian → bảng đặc trưng
+
+**Người nói:** Hải
 
 #### Nội dung
 
@@ -607,6 +627,8 @@ Load & merge train + scores
 
 ### Slide B3 — Mô hình: LightGBM + CatBoost & validation
 
+**Người nói:** Hải
+
 #### Nội dung
 
 - **Baseline:** Uniform 1/3 và train-prior (tần suất nhãn train)
@@ -653,6 +675,8 @@ $$P_{\text{ensemble}} = \alpha \cdot P_{\text{LGBM}} + (1 - \alpha) \cdot P_{\te
 ---
 
 ### Slide B4 — Kết quả, giới hạn & takeaway
+
+**Người nói:** Hải
 
 #### Nội dung
 
@@ -712,6 +736,8 @@ $$P_{\text{ensemble}} = \alpha \cdot P_{\text{LGBM}} + (1 - \alpha) \cdot P_{\te
 
 ### Slide 12 — Kết luận & Q&A
 
+**Người nói:** Anh Đức
+
 #### Nội dung
 
 - Tóm 4 điểm: (1) bài toán rõ, (2) pipeline reproducible, (3) Poisson beat baseline, (4) bonus W/D/L
@@ -727,22 +753,19 @@ $$P_{\text{ensemble}} = \alpha \cdot P_{\text{LGBM}} + (1 - \alpha) \cdot P_{\te
 3. **Poisson beat baseline:** MAE 1.362 vs 1.406 — signal yếu nhưng có; là nền cho W/D/L probability sau này.
 4. **Bonus W/D/L:** GBDT ensemble (LightGBM + CatBoost), Log-Loss **1.005** OOF — nền cho submission xác suất Kaggle.
 
-**Script tổng hợp theo phút (~16 phút + Q&A):**
+**Script tổng hợp theo phút (~15 phút + Q&A):**
 
-| Phút  | Slide   | Tóm tắt                                                          |
-| ----- | ------- | ---------------------------------------------------------------- |
-| 0–1   | 1–2     | Hook: "Bóng đá khó dự đoán — nhưng ta vẫn có thể beat baseline." |
-| 1–3   | 3–4     | Data story: ~111k train, ~73k test, count data không Gaussian    |
-| 3–5   | 5–6     | 18 features; time split 80/20, anti-leakage                      |
-| 5–7   | 7–8     | Baseline vs Poisson; MAE 1.362, R² 0.050                         |
-| 7–9   | 9–10    | Clip p99, full refit, notebook reproducible                      |
-| 9–11  | 11      | Hạn chế thẳng thắn, roadmap                                      |
-| 11–15 | B1–B4   | Bonus W/D/L: GBDT ensemble, Log-Loss 1.005 OOF                   |
-| 15–16 | 12      | Tóm 4 điểm, mở Q&A                                               |
+| Phút      | Người     | Slide   | Tóm tắt                                                          |
+| --------- | --------- | ------- | ---------------------------------------------------------------- |
+| 0:00–3:00 | Anh Đức   | 1–3     | Hook WC 2026 + data story                                        |
+| 3:00–8:00 | Hòa       | 4–7     | EDA → features → leakage → Poisson                               |
+| 8:00–10:45| Hiệp      | 8, 9, 11| Metrics, output, hạn chế → bonus                                 |
+| 10:45–14:45| Hải      | B1–B4   | Bonus W/D/L: GBDT ensemble, Log-Loss 1.005 OOF                   |
+| 14:45–15:00| Anh Đức  | 12      | Tóm 4 điểm, mở Q&A                                               |
 
 #### Speaker note
 
-**Timing:** 15:45 – 16:00 (~15 giây) + Q&A 5–8 phút
+**Timing:** 14:45 – 15:00 (~15 giây) + Q&A 5–8 phút
 
 **Nói gì (kết luận 4 điểm):**
 
@@ -768,7 +791,7 @@ $$P_{\text{ensemble}} = \alpha \cdot P_{\text{LGBM}} + (1 - \alpha) \cdot P_{\te
 - Time-based validation và anti-leakage
 - Số liệu thật từ `metrics.json`
 - Quyết định loại bỏ feature (win_rate, points...)
-- Demo notebook chạy end-to-end
+- (Optional) Demo notebook chạy end-to-end — mention ngắn ở slide 9, không slide riêng
 - Hạn chế và roadmap cải thiện
 - Phần bonus W/D/L: bài toán, metric Log-Loss, kết quả OOF ensemble (nếu có thời gian)
 
@@ -790,9 +813,11 @@ $$P_{\text{ensemble}} = \alpha \cdot P_{\text{LGBM}} + (1 - \alpha) \cdot P_{\te
 - [ ] Copy số từ `metrics.json` — **không làm tròn sai** (MAE 1.362, RMSE 1.700, R² 0.050)
 - [ ] Rehearse Q&A slide 12 — đọc Q1–Q15 trong `prepare_questions.md`, ít nhất 3 câu "khó" (Q2, Q5, Q6 + Q13, Q14)
 - [ ] Chuẩn bị 1 slide backup: danh sách 18 features đầy đủ (slide 5 — Nội dung chi tiết)
-- [ ] Rehearse phần bonus B1–B4 (~3–4 phút); kiểm tra thời lượng tổng ≤ **20 phút** (confirm với board nếu giới hạn 15 phút)
+- [ ] Rehearse phần bonus B1–B4 (~4 phút); kiểm tra thời lượng tổng ≤ **15 phút** trình bày + Q&A
 - [ ] Đối chiếu speaker notes với slide deck thực tế (`presentation_assets/slides.md`)
 - [ ] (Bonus) Chuẩn bị bar chart Log-Loss từ số trong `probability_time_series_plan.md` (slide B4)
+- [x] Slide 3: `dataset_preview.png` — `scripts/export_dataset_preview.py` ([THA-551](/THA/issues/THA-551))
+- [x] Xác nhận không còn slide Pipeline (slide 10 đã bỏ; pptx 11 slide)
 
 ---
 
@@ -806,6 +831,7 @@ total_goals_linear_regression_solution.ipynb
 output/metrics.json
 output/preds_test.csv
 presentation_assets/slides.md             ← slide deck Marp
+presentation_assets/dataset_preview.png   ← preview dataset (CTO export)
 probability_time_series_plan.md           ← số liệu OOF W/D/L (Log-Loss, recall)
 football_match_probability_implementation_plan.md  ← nhánh W/D/L (implementation)
 ```

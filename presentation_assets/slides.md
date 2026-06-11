@@ -15,13 +15,22 @@ style: |
 # Football Match Probability Prediction
 ## Total Goals — Dự đoán tổng số bàn thắng
 
-**Machine Learning · World Cup 2026 context**
+**Machine Learning · Phân tích & dự đoán World Cup 2026**
 
 Thaycacac · Tháng 6/2026
 
+| Phút | Người | Slides |
+|------|-------|--------|
+| 0:00–3:00 | **Anh Đức** | 1–3 |
+| 3:00–8:00 | **Hòa** | 4–7 |
+| 8:00–10:45 | **Hiệp** | 8, 9, 11 |
+| 10:45–14:45 | **Hải** | Bonus B1–B4 |
+| 14:45–15:00 | **Anh Đức** | 12 |
+
 <!--
+Người nói: Anh Đức
 Timing: 0:00–0:30 (~30 giây)
-Hook: Bóng đá khó dự đoán — nhưng ta vẫn có thể beat baseline.
+Hook: Pipeline ML phục vụ phân tích & dự đoán WC 2026 — không trình bày kết quả dự đoán WC.
 -->
 
 ---
@@ -31,43 +40,60 @@ Hook: Bóng đá khó dự đoán — nhưng ta vẫn có thể beat baseline.
 **Vấn đề:** Dự đoán **tổng số bàn thắng** mỗi trận từ phong độ gần đây của hai đội và thông tin trận đấu
 
 **Tại sao quan trọng:**
-- Over/Under betting analytics
-- Fantasy football
-- Input cho mô hình W/D/L (Thắng/Hòa/Thua — hướng mở rộng)
+- Nền tảng cho **phân tích & dự đoán World Cup 2026**
+- Over/Under betting analytics · Fantasy football
+- Input cho mô hình W/D/L (Thắng/Hòa/Thua)
 
 **Mục tiêu:**
 - MAE thấp hơn baseline (predict mean)
 - Pipeline **reproducible** — Run All notebook
 
 <!--
+Người nói: Anh Đức
 Timing: 0:30–1:30 (~1 phút)
-Không đi sâu implementation; không hứa dự đoán chính xác từng trận.
 -->
 
 ---
 
 ## Dữ liệu
 
-| Thành phần | Chi tiết |
-|------------|----------|
-| Nguồn | Kaggle — lịch sử trận đa giải **2019–2021** |
-| Train | **110.938** trận (12/2019–05/2021, có target) |
-| Test | **72.711** trận (05/2021–11/2021, không có target) |
-| Cấu trúc | Metadata + **10 trận lịch sử** mỗi đội |
-| Target | Parse `score` (H-A) → `total_goals` |
+**Phạm vi 2019–2026** — phục vụ mô hình WC 2026 *(không chia sẻ kết quả dự đoán WC)*
 
-![width:420px](total_goals_histogram.png)
+| Giai đoạn | Phạm vi | Vai trò |
+|-----------|---------|---------|
+| 2019–2021 | ~110k train / ~73k test | Huấn luyện & validate (số liệu buổi thuyết trình) |
+| 2022–2025 | Extended dataset | Cập nhật phong độ, chuẩn bị WC |
+| 2026 | World Cup | **Mục tiêu dự đoán** — không trình bày output |
 
-*Mean total goals ≈ **2.80** bàn/trận*
+<div class="columns">
+<div>
+
+| Nhóm cột | Ví dụ | Ý nghĩa |
+|----------|-------|---------|
+| Metadata | `match_date`, `league_id`, `is_cup` | Thông tin trận |
+| Lịch sử (×10) | `history_goal_*`, `rating_*` | 10 trận gần nhất mỗi đội |
+
+</div>
+<div>
+
+![width:360px](dataset_preview.png)
+
+*Preview dataset — `dataset_preview.png`*
+
+</div>
+</div>
 
 <!--
+Người nói: Anh Đức
 Timing: 1:30–3:00 (~1,5 phút)
-Chỉ vào histogram: phân phối lệch phải, mode 2–3 bàn.
+Ảnh preview: scripts/export_dataset_preview.py → dataset_preview.png
 -->
 
 ---
 
 ## EDA highlights
+
+**EDA (Exploratory Data Analysis — Phân tích khám phá dữ liệu)**
 
 - **Phân phối `total_goals`:** Lệch phải, mode quanh **2–3 bàn**
 - **Cup vs league:** Flag `is_cup` trong features
@@ -79,8 +105,9 @@ Chỉ vào histogram: phân phối lệch phải, mode 2–3 bàn.
 ![width:380px](total_goals_histogram.png)
 
 <!--
+Người nói: Hòa
 Timing: 3:00–4:30 (~1,5 phút)
-Thông điệp: count data → Poisson, không Linear Regression thuần.
+Lần đầu viết đầy đủ EDA (Exploratory Data Analysis — Phân tích khám phá dữ liệu).
 -->
 
 ---
@@ -89,18 +116,18 @@ Thông điệp: count data → Poisson, không Linear Regression thuần.
 
 **Luồng:** 10 trận lịch sử → aggregate stats → **18 features**
 
-| Nhóm | Ví dụ | Lý do |
-|------|-------|-------|
-| Side stats (×2) | avg goals for/against, rest days | Phong độ ghi bàn & phòng thủ |
-| Aggregate | sum_avg_goals_for/against | Tổng sức tấn công/phòng thủ |
-| League | league_goal_rate | Mean-encoding theo giải |
-| Flags | is_cup, missing rest days | Cup khác league |
+| Nhóm | Ví dụ | Ý nghĩa | Lý do |
+|------|-------|---------|-------|
+| Side stats (×2) | avg goals for/against, rest days | Phong độ ghi bàn, phòng thủ, lịch nghỉ | Form gần đây |
+| Aggregate | sum_avg_goals_for/against | Tổng sức tấn công/phòng thủ | Hai đội cộng hưởng |
+| League | league_goal_rate | Nhịp bàn theo giải | Mean-encoding train-only |
+| Flags | is_cup, missing rest days | Trận cup; thiếu ngày nghỉ | Xử lý missing |
 
 **Bỏ:** `win_rate`, `draw_rate`, `points_per_game` — không predict số bàn trực tiếp
 
 <!--
+Người nói: Hòa
 Timing: 4:30–6:00 (~1,5 phút)
-Quyết định thiết kế: thắng 1-0 và 5-0 đều 3 điểm nhưng total goals khác.
 -->
 
 ---
@@ -117,8 +144,8 @@ Quyết định thiết kế: thắng 1-0 và 5-0 đều 3 điểm nhưng total 
 > Thiết kế validation mô phỏng deploy thực tế — không chỉ fit model
 
 <!--
+Người nói: Hòa
 Timing: 6:00–7:00 (~1 phút)
-Thể hiện hiểu ML production và anti-leakage.
 -->
 
 ---
@@ -137,8 +164,8 @@ Thể hiện hiểu ML production và anti-leakage.
 - Phù hợp bản chất dữ liệu bóng đá
 
 <!--
+Người nói: Hòa
 Timing: 7:00–8:00 (~1 phút)
-Baseline MAE 1.406 trên valid set.
 -->
 
 ---
@@ -167,8 +194,8 @@ Baseline MAE 1.406 trên valid set.
 </div>
 
 <!--
+Người nói: Hiệp
 Timing: 8:00–9:30 (~1,5 phút)
-Valid: 22.187 trận; train fold: 88.751 trận. Số từ metrics.json.
 -->
 
 ---
@@ -177,9 +204,8 @@ Valid: 22.187 trận; train fold: 88.751 trận. Số từ metrics.json.
 
 1. **Clip prediction** vào `[0, p99(train)]` — p99 ≈ **8.0 bàn**
 2. **Full refit** trên toàn **110.938** trận labeled trước khi predict test
-3. **Artifacts:**
-   - `output/metrics.json`
-   - `output/preds_test.csv` (~72k dòng)
+3. **Artifacts:** `output/metrics.json`, `output/preds_test.csv` (~72k dòng)
+4. **Reproducible:** notebook Run All — self-contained, `VALID_RATIO=0.2`
 
 **Ví dụ prediction:**
 
@@ -190,29 +216,9 @@ Valid: 22.187 trận; train fold: 88.751 trận. Số từ metrics.json.
 | 17715496 | 2.35 |
 
 <!--
-Timing: 9:30–10:15 (~45 giây)
-Clip tránh outlier hiếm (7-0, 8-1) kéo prediction quá cao.
--->
-
----
-
-## Pipeline & reproducibility
-
-```
-Load & merge → parse total_goals → 18 features
-  → time split (80/20) → baseline vs Poisson
-  → full refit → metrics.json + preds_test.csv
-```
-
-- Notebook: `total_goals_linear_regression_solution.ipynb` — **Run All**
-- Self-contained, không import script ngoài
-- Config: `VALID_RATIO=0.2`, `RANDOM_STATE=42`
-
-> Không phải "magic notebook" — mọi bước audit và reproduce được
-
-<!--
-Timing: 10:15–11:00 (~45 giây)
-Người khác clone repo, chạy notebook → cùng output.
+Người nói: Hiệp
+Timing: 9:30–10:00 (~30 giây)
+Chuyển tiếp: "Trước khi sang phần bonus, em thừa nhận hạn chế..."
 -->
 
 ---
@@ -229,7 +235,8 @@ Người khác clone repo, chạy notebook → cùng output.
 **Thẳng thắn:** Model phù hợp expected value, chưa tốt cho từng trận cụ thể
 
 <!--
-Timing: 11:00–11:45 (~45 giây)
+Người nói: Hiệp
+Timing: 10:00–10:45 (~45 giây)
 Gợi ý chuyển: "Em xin phép trình bày thêm phần bonus — dự đoán xác suất thắng/hòa/thua."
 -->
 
@@ -249,8 +256,8 @@ Gợi ý chuyển: "Em xin phép trình bày thêm phần bonus — dự đoán 
 > Ensemble **LightGBM + CatBoost** — vượt baseline uniform / train-prior
 
 <!--
+Người nói: Hải
 Timing: +0:00 – +0:45 (~45 giây)
-Nhấn mạnh bonus; không claim code đã chạy live trong buổi thuyết trình chính.
 -->
 
 ---
@@ -269,8 +276,8 @@ Nhấn mạnh bonus; không claim code đã chạy live trong buổi thuyết tr
 **Anti-leakage:** Loại `score` và `target`; sắp xếp theo `match_date`
 
 <!--
+Người nói: Hải
 Timing: +0:45 – +1:45 (~1 phút)
-Không feed raw sequence — engineer thành tabular features cho GBDT.
 -->
 
 ---
@@ -288,8 +295,8 @@ Không feed raw sequence — engineer thành tabular features cho GBDT.
 **Hậu xử lý:** Clip + normalize xác suất (tổng = 1)
 
 <!--
+Người nói: Hải
 Timing: +1:45 – +2:45 (~1 phút)
-Early stopping 200 rounds nếu bị hỏi chi tiết.
 -->
 
 ---
@@ -313,8 +320,8 @@ Early stopping 200 rounds nếu bị hỏi chi tiết.
 *Số liệu theo `probability_time_series_plan.md` — OOF evaluation*
 
 <!--
+Người nói: Hải
 Timing: +2:45 – +3:45 (~1 phút)
-Ensemble giảm Log-Loss từ 1.099 (uniform) xuống 1.005.
 -->
 
 ---
@@ -322,7 +329,7 @@ Ensemble giảm Log-Loss từ 1.099 (uniform) xuống 1.005.
 <!-- _class: lead -->
 ## Kết luận & Q&A
 
-1. **Bài toán rõ** — regression total goals; đo MAE/RMSE/R²
+1. **Bài toán rõ** — regression total goals cho WC 2026; đo MAE/RMSE/R²
 2. **Pipeline reproducible** — time split, anti-leakage, notebook Run All
 3. **Poisson beat baseline** — MAE **1.362** vs **1.406**
 4. **Bonus W/D/L** — GBDT ensemble, Log-Loss **1.005** OOF
@@ -332,6 +339,6 @@ Ensemble giảm Log-Loss từ 1.099 (uniform) xuống 1.005.
 ### Cảm ơn — Mở phần hỏi đáp
 
 <!--
-Timing: 15:45–16:00 (~15 giây) + Q&A 5–8 phút
-Q&A: prepare_questions.md (Q1–Q12 Total Goals + Q13–Q15 bonus W/D/L)
+Người nói: Anh Đức
+Timing: 14:45–15:00 (~15 giây) + Q&A 5–8 phút
 -->

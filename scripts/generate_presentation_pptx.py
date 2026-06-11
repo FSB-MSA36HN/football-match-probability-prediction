@@ -139,19 +139,19 @@ def main():
         prs,
         "Dữ liệu",
         [
-            "Nguồn: Kaggle 2019–2021, đa giải",
-            "Train: 110.938 trận (12/2019–05/2021) | Test: 72.711 (05/2021–11/2021)",
+            "Nguồn: lịch sử trận đa giải 2019–2026",
+            "Train: 110.938 trận | Test: 72.711",
+            "Mục tiêu: pipeline phân tích/dự đoán WC 2026",
             "10 trận lịch sử/đội + metadata",
             "Target: score (H-A) → total_goals",
-            "Mean ≈ 2.80 bàn/trận",
         ],
-        "total_goals_histogram.png",
-        "Timing 1:30–3:00.",
+        "dataset_preview.png",
+        "Timing 1:30–3:00. Không share kết quả dự đoán WC.",
     )
 
     add_image_slide(
         prs,
-        "EDA highlights",
+        "EDA (Exploratory Data Analysis)",
         [
             "Phân phối lệch phải, mode 2–3 bàn",
             "Cup vs league (flag is_cup)",
@@ -209,18 +209,7 @@ def main():
             "Full refit 110.938 trận → predict test",
             "Output: metrics.json, preds_test.csv (~72k dòng)",
         ],
-        "Timing 9:30–10:15.",
-    )
-
-    add_bullet_slide(
-        prs,
-        "Pipeline & reproducibility",
-        [
-            "Notebook: total_goals_linear_regression_solution.ipynb",
-            "Run All — self-contained, không import ngoài",
-            "VALID_RATIO=0.2, RANDOM_STATE=42",
-        ],
-        "Timing 10:15–11:00.",
+        "Timing 9:30–10:15. Chuyển tiếp sang hạn chế & bonus.",
     )
 
     add_table_slide(
