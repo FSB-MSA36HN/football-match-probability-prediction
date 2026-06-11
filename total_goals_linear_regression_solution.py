@@ -62,11 +62,11 @@ def parse_total_goals(score: object) -> float:
     Chuyển chuỗi tỉ số '2-1' thành tổng bàn (3).
 
     Target (biến mục tiêu) của bài toán regression này là total_goals.
-  """
+    """
     m = _SCORE_RE.match(str(score))  # Thử khớp regex; str() vì score có thể không phải string
     if not m:
         return np.nan  # Score lỗi format → bỏ dòng sau khi dropna
-  # group(1) = bàn đội nhà, group(2) = bàn đội khách; cộng lại = tổng bàn trận
+    # group(1) = bàn đội nhà, group(2) = bàn đội khách; cộng lại = tổng bàn trận
     return int(m.group(1)) + int(m.group(2))
 
 
