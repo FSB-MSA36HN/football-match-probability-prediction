@@ -14,11 +14,7 @@ total_goals = home_goals + away_goals
 
 Target được parse từ cột `score` (định dạng `H-A`, ví dụ `2-1` → `total_goals = 3`). Đây là **count data** (biến đếm): chỉ nhận các giá trị nguyên không âm `0, 1, 2, 3, ...`.
 
-Pipeline hiện tại nằm trong:
-
-- [`total_goals_linear_regression_plan.md`](../total_goals_linear_regression_plan.md) — dataset contract, feature engineering, validation
-- [`total_goals_linear_regression_solution.ipynb`](../total_goals_linear_regression_solution.ipynb) — notebook chạy end-to-end
-- [`output/metrics.json`](../output/metrics.json) — kết quả đánh giá trên valid set
+Dữ liệu huấn luyện gồm khoảng **110.000 trận** có nhãn (features trận đấu + thống kê 10 trận gần nhất mỗi đội). Validation dùng **time-based split**: 80% trận sớm hơn làm train, 20% trận muộn hơn (theo `match_date`) làm valid set — tránh leakage thời gian.
 
 ---
 
@@ -74,7 +70,7 @@ poisson.fit(X_train, y_train)
 pred = poisson.predict(X_valid)  # luôn không âm nhờ exp()
 ```
 
-**Lưu ý:** `StandardScaler` scale **feature** (18 biến phong độ, league rate, v.v.), không scale target. Scaling giúp hội tụ ổn định khi fit GLM — pattern giống notebook hiện tại.
+**Lưu ý:** `StandardScaler` scale **feature** (18 biến phong độ, league rate, v.v.), không scale target. Scaling giúp hội tụ ổn định khi fit GLM.
 
 ---
 
@@ -91,15 +87,15 @@ pred = poisson.predict(X_valid)  # luôn không âm nhờ exp()
 | Có thể predict âm | Log-link → \(\exp(\cdot)\) → output ≥ 0 |
 | Phải clip thủ công | Không cần clip vì lý do âm (vẫn có thể clip upper cho outlier hiếm) |
 
-Trong repo, ta vẫn **clip upper** ở p99 train (~8.0 bàn) để tránh trận blowout hiếm kéo prediction quá cao — xem `pred_clip_upper_p99_train` trong [`output/metrics.json`](../output/metrics.json). Đây là xử lý outlier, khác với việc vá predict âm của OLS.
+Sau predict, ta vẫn **clip upper** ở percentile 99 của train (~**8.0 bàn**) để tránh trận blowout hiếm kéo prediction quá cao. Đây là xử lý outlier, khác với việc vá predict âm của OLS.
 
 ### 4.3 Loss function phù hợp bản chất dữ liệu
 
 OLS penalize sai số bình phương đối xứng: predict `5` khi thực tế `2` bị phạt như predict `2` khi thực tế `5`. Với count, sai lệch ở vùng mean cao có ý nghĩa thống kê khác — Poisson deviance phản ánh đúng likelihood của count.
 
-### 4.4 Kết quả thực nghiệm trong repo
+### 4.4 Kết quả thực nghiệm
 
-Trên valid set time-based (20% cuối theo `match_date`), từ [`output/metrics.json`](../output/metrics.json):
+Trên valid set time-based (20% cuối theo `match_date`, ~22.000 trận):
 
 | Metric | Baseline (mean) | PoissonRegressor |
 |--------|-----------------|------------------|
@@ -111,25 +107,24 @@ Poisson beat baseline ~3% MAE. R² thấp phản ánh bóng đá nhiều nhiễu
 
 ---
 
-## 5. Pipeline thực tế trong repo
+## 5. Thiết kế pipeline (khái niệm)
 
-### 5.1 Dataset contract
+### 5.1 Feature engineering
 
-```text
-dataset/train.csv
-dataset/train_target_and_scores.csv   # cột score → parse total_goals
-dataset/test.csv
-```
+Pipeline dùng **18 features** tổng hợp từ phong độ gần đây:
 
-Chi tiết schema và output: [`total_goals_linear_regression_plan.md` §1](../total_goals_linear_regression_plan.md).
+- Thống kê 10 trận gần nhất mỗi đội: avg goals for/against, goal diff, tỷ lệ sân nhà, tỷ lệ cúp, số ngày nghỉ
+- Aggregate: `sum_avg_goals_for`, `sum_avg_goals_against`
+- `league_goal_rate`: mean-encoding theo giải đấu (chỉ tính trên train fold để tránh leakage)
+- Loại bỏ win_rate/draw_rate/points_per_game — không liên quan trực tiếp đến số bàn
 
-### 5.2 Feature & validation
+### 5.2 Validation & leakage prevention
 
-- **18 features**: phong độ 10 trận (goals for/against, rest days, cup rate, `league_goal_rate`, …)
-- **Time-based split**: 80% đầu train / 20% cuối valid — tránh leakage thời gian
-- **Leakage prevention**: `league_goal_rate` và impute `rest_days` chỉ tính trên train fold
+- **Time-based split** theo `match_date`: không shuffle ngẫu nhiên
+- `league_goal_rate` và impute `rest_days` (median ~7 ngày) chỉ fit trên train fold
+- Sau validation, model **refit trên toàn bộ labeled train** rồi predict test set
 
-### 5.3 Model pipeline (snippet từ plan)
+### 5.3 Model pipeline
 
 ```python
 from sklearn.pipeline import make_pipeline
@@ -142,8 +137,6 @@ model = make_pipeline(
 )
 model.fit(X_train, y_train)
 ```
-
-Sau validation, model được **refit trên toàn bộ labeled train** rồi predict `test.csv` → ghi [`output/preds_test.csv`](../output/preds_test.csv).
 
 ---
 
@@ -166,16 +159,13 @@ total_goals ∈ {0, 1, 2, ...}     → count data
 Linear Regression                 → có thể âm, giả định Gaussian
 PoissonRegressor + log-link       → luôn ≥ 0, loss/likelihood cho count
 StandardScaler (features only)    → ổn định hội tụ GLM
-Clip upper p99                    → xử lý outlier hiếm, không phải vá âm
+Clip upper p99 (~8.0 bàn)         → xử lý outlier hiếm, không phải vá âm
 ```
 
-**Quyết định kiến trúc:** reversible (có thể thử OLS làm ablation), blast radius nhỏ (chỉ ảnh hưởng module total goals), đã verify bằng metrics trong `output/metrics.json`.
+**Quyết định kiến trúc:** reversible (có thể thử OLS làm ablation), blast radius nhỏ (chỉ ảnh hưởng module total goals), đã verify bằng metrics trên valid set (MAE 1.362, RMSE 1.700, R² 0.050).
 
 ---
 
-## 8. Đọc thêm
+## 8. Tham khảo ngoài
 
-- Plan triển khai: [`total_goals_linear_regression_plan.md`](../total_goals_linear_regression_plan.md)
-- Notebook: [`total_goals_linear_regression_solution.ipynb`](../total_goals_linear_regression_solution.ipynb)
-- Ghi chú trình bày Q&A: [`presentation_plan_total_goals.md` §5](../presentation_plan_total_goals.md)
 - scikit-learn: [PoissonRegressor](https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.PoissonRegressor.html)
