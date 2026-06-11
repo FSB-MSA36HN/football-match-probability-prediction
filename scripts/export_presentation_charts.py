@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export EDA / metric charts for presentation slides (THA-503)."""
+"""Export EDA / metric charts for presentation_plan.md slides (THA-503)."""
 
 from __future__ import annotations
 
@@ -216,6 +216,36 @@ def export_mae_comparison(metrics: dict, path: Path) -> None:
     plt.close(fig)
 
 
+def export_wdl_logloss_comparison(path: Path) -> None:
+    """OOF Log-Loss from probability_time_series_plan.md (rounded for slides)."""
+    labels = ["Uniform\n1/3", "Train\nprior", "LightGBM", "CatBoost", "Ensemble"]
+    values = [1.099, 1.073, 1.023, 1.005, 1.005]
+    colors = ["#95A5A6", "#BDC3C7", "#3498DB", "#9B59B6", "#2ECC71"]
+
+    fig, ax = plt.subplots(figsize=(8, 5))
+    bars = ax.bar(labels, values, color=colors, edgecolor="black", width=0.6)
+    ax.set_title("W/D/L — OOF Log-Loss (càng thấp càng tốt)", fontsize=14, fontweight="bold")
+    ax.set_ylabel("Log-Loss")
+    ax.set_ylim(0.98, 1.12)
+
+    for bar, val in zip(bars, values):
+        ax.text(
+            bar.get_x() + bar.get_width() / 2,
+            bar.get_height() + 0.003,
+            f"{val:.3f}",
+            ha="center",
+            va="bottom",
+            fontsize=11,
+            fontweight="bold",
+        )
+
+    ax.axhline(1.099, color="#E74C3C", linestyle=":", linewidth=1, alpha=0.6, label="Uniform baseline")
+    ax.legend(loc="upper right", fontsize=9)
+    fig.tight_layout()
+    fig.savefig(path, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+
+
 def export_pred_vs_actual(y_valid, pred_valid, path: Path) -> None:
     fig, ax = plt.subplots(figsize=(6, 6))
     ax.scatter(y_valid, pred_valid, alpha=0.15, s=8, color="#4C72B0", edgecolors="none")
@@ -249,8 +279,14 @@ def main() -> int:
     export_histogram(y_all, OUT_DIR / "total_goals_histogram.png")
     export_mae_comparison(metrics, OUT_DIR / "mae_comparison.png")
     export_pred_vs_actual(y_valid, pred_valid, OUT_DIR / "pred_vs_actual_scatter.png")
+    export_wdl_logloss_comparison(OUT_DIR / "wdl_logloss_comparison.png")
 
-    for name in ("total_goals_histogram.png", "mae_comparison.png", "pred_vs_actual_scatter.png"):
+    for name in (
+        "total_goals_histogram.png",
+        "mae_comparison.png",
+        "pred_vs_actual_scatter.png",
+        "wdl_logloss_comparison.png",
+    ):
         p = OUT_DIR / name
         if not p.exists() or p.stat().st_size < 1000:
             print(f"Failed to create valid PNG: {p}", file=sys.stderr)
