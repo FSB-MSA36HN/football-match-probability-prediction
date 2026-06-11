@@ -1,8 +1,10 @@
-# Câu hỏi có thể gặp — Total Goals
+# Câu hỏi có thể gặp — Total Goals + Bonus W/D/L
 
 > **Mục đích:** Ôn nhanh Q&A trước khi thuyết trình. Speaker script và nội dung slide nằm trong `presentation_plan.md`.
 >
-> **Số liệu tham chiếu:** `output/metrics.json` (Poisson MAE 1.362, RMSE 1.700, R² 0.050)
+> **Số liệu tham chiếu:**
+> - Total Goals: `output/metrics.json` (Poisson MAE 1.362, RMSE 1.700, R² 0.050)
+> - Bonus W/D/L: `probability_time_series_plan.md` (OOF Log-Loss ensemble **1.005**, Accuracy ~48.9%, Balanced Accuracy ~42.1%)
 
 ---
 
@@ -75,6 +77,24 @@
 ## Q12: Nếu có thêm thời gian, ưu tiên cải thiện gì?
 
 **Gợi ý trả lời:** (1) Thêm rolling window 3/5/10 như nhánh W/D/L, (2) thử LightGBM regression, (3) hyperparameter tuning Poisson `alpha`, (4) phân tích residual theo league/cup.
+
+---
+
+## Q13: Tại sao dùng Log-Loss thay vì Accuracy cho W/D/L?
+
+**Gợi ý trả lời:** Competition Kaggle yêu cầu nộp **xác suất** 3 lớp (`home`, `draw`, `away`), không chỉ nhãn cứng. Log-Loss đánh giá chất lượng phân phối xác suất — phạt mạnh khi gán xác suất thấp cho kết quả thật. Accuracy chỉ xét `argmax`, bỏ qua mức độ tự tin. Ví dụ: dự đoán `[0.36, 0.34, 0.30]` khi thật là `draw` — sai Accuracy (argmax = home) nhưng Log-Loss không quá tệ vì vẫn gán xác suất đáng kể cho draw.
+
+---
+
+## Q14: Tại sao ensemble LightGBM + CatBoost?
+
+**Gợi ý trả lời:** Hai thuật toán GBDT xử lý tabular khác nhau — LightGBM nhanh với feature số, CatBoost xử lý categorical native tốt hơn. OOF Log-Loss: LightGBM **1.023**, CatBoost **1.005**; blend tìm trọng số trên OOF đạt **1.005** — cải thiện so uniform baseline **1.099**. Ensemble robust hơn single model khi hai model bổ sung lỗi khác nhau.
+
+---
+
+## Q15: Draw recall chỉ ~5.7% — model có hỏng không?
+
+**Gợi ý trả lời:** Không hỏng về mục tiêu **nộp xác suất**. Lớp `draw` hiếm và khó phân biệt; mô hình thiên về `home` (recall home ~80%) nên `argmax` hiếm chọn draw. Log-Loss vẫn cải thiện vì model gán một phần xác suất cho draw. Nếu mục tiêu sản phẩm là **hiển thị nhãn draw**, cần thêm class weight, focal loss, hoặc metric Balanced Accuracy — đó là hướng cải thiện tiếp theo.
 
 ---
 

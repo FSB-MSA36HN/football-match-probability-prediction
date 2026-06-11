@@ -230,7 +230,91 @@ Người khác clone repo, chạy notebook → cùng output.
 
 <!--
 Timing: 11:00–11:45 (~45 giây)
-Không tránh thừa nhận hạn chế.
+Gợi ý chuyển: "Em xin phép trình bày thêm phần bonus — dự đoán xác suất thắng/hòa/thua."
+-->
+
+---
+
+## Bonus — Bối cảnh: Tổng bàn → W/D/L
+
+**Phần bonus** — GBDT ensemble, không nằm trong chương trình cơ bản
+
+| Thành phần | Chi tiết |
+|------------|----------|
+| Bài toán | Phân loại 3 lớp: `home` / `draw` / `away` |
+| Đầu ra | Ma trận xác suất `[p_home, p_draw, p_away]` (tổng = 1) |
+| Metric | Multi-class **Log-Loss** (không chỉ Accuracy) |
+| Liên kết | Total Goals → *có bao nhiêu bàn*; W/D/L → *ai thắng* |
+
+> Ensemble **LightGBM + CatBoost** — vượt baseline uniform / train-prior
+
+<!--
+Timing: +0:00 – +0:45 (~45 giây)
+Nhấn mạnh bonus; không claim code đã chạy live trong buổi thuyết trình chính.
+-->
+
+---
+
+## Bonus — Feature engineering
+
+**Nguồn:** 10 trận gần nhất mỗi đội → aggregate theo cửa sổ **3 / 5 / 10** trận
+
+| Nhóm | Ví dụ feature | Lý do |
+|------|---------------|-------|
+| Phong độ | `points_avg_5`, `win_rate_10`, `goals_for_avg_3` | Form gần đây |
+| Rating | `rating_diff_avg`, `rating_diff_std_10` | Chênh sức mạnh |
+| Bối cảnh | `same_coach_rate_10`, `rest_days_avg_5` | Ổn định HLV, lịch thi đấu |
+| Đối chiếu | `diff_points_avg_5`, `venue_form_diff` | Home − away |
+
+**Anti-leakage:** Loại `score` và `target`; sắp xếp theo `match_date`
+
+<!--
+Timing: +0:45 – +1:45 (~1 phút)
+Không feed raw sequence — engineer thành tabular features cho GBDT.
+-->
+
+---
+
+## Bonus — LightGBM + CatBoost & validation
+
+| Chiến lược | Mục đích |
+|------------|----------|
+| Baseline uniform 1/3 & train-prior | So sánh tối thiểu |
+| Stratified **5-Fold OOF** | Đánh giá Log-Loss; tối ưu trọng số ensemble |
+| Time holdout 20% cuối | Phát hiện temporal drift |
+
+**Ensemble:** $P = \alpha \cdot P_{\text{LGBM}} + (1-\alpha) \cdot P_{\text{CatBoost}}$
+
+**Hậu xử lý:** Clip + normalize xác suất (tổng = 1)
+
+<!--
+Timing: +1:45 – +2:45 (~1 phút)
+Early stopping 200 rounds nếu bị hỏi chi tiết.
+-->
+
+---
+
+## Bonus — Kết quả OOF & takeaway
+
+| Model | OOF Log-Loss |
+|-------|-------------:|
+| Uniform 1/3 | 1.099 |
+| Train prior | 1.073 |
+| LightGBM | 1.023 |
+| CatBoost | 1.005 |
+| **Ensemble** | **1.005** |
+
+- **Accuracy OOF:** ~48.9% — **Balanced Accuracy:** ~42.1%
+- **Thách thức:** Lớp `draw` recall ~5.7% — mô hình thiên về `home`
+- **Takeaway:** Log-Loss tốt ≠ dự đoán nhãn `draw` tốt
+
+![width:480px](wdl_logloss_comparison.png)
+
+*Số liệu theo `probability_time_series_plan.md` — OOF evaluation*
+
+<!--
+Timing: +2:45 – +3:45 (~1 phút)
+Ensemble giảm Log-Loss từ 1.099 (uniform) xuống 1.005.
 -->
 
 ---
@@ -238,15 +322,16 @@ Không tránh thừa nhận hạn chế.
 <!-- _class: lead -->
 ## Kết luận & Q&A
 
-1. **Bài toán rõ** — regression total goals, metric MAE/RMSE/R²
-2. **Pipeline reproducible** — time split, anti-leakage, Run All
+1. **Bài toán rõ** — regression total goals; đo MAE/RMSE/R²
+2. **Pipeline reproducible** — time split, anti-leakage, notebook Run All
 3. **Poisson beat baseline** — MAE **1.362** vs **1.406**
+4. **Bonus W/D/L** — GBDT ensemble, Log-Loss **1.005** OOF
 
-**Tiếp theo:** Total goals → input cho W/D/L probability
+**Ecosystem:** Total goals → W/D/L probability (submission Kaggle)
 
 ### Cảm ơn — Mở phần hỏi đáp
 
 <!--
-Timing: 11:45–12:00 (~15 giây) + Q&A 5–8 phút
-Tổng trình bày ≤ 12 phút (speaker notes: presentation_plan.md; Q&A: prepare_questions.md)
+Timing: 15:45–16:00 (~15 giây) + Q&A 5–8 phút
+Q&A: prepare_questions.md (Q1–Q12 Total Goals + Q13–Q15 bonus W/D/L)
 -->

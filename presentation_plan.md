@@ -1,6 +1,6 @@
 # Kế hoạch thuyết trình — Dự đoán tổng số bàn thắng (Total Goals)
 
-## Slide deck (12 slide)
+## Slide deck (12 slide + 4 slide bonus W/D/L)
 
 ### Slide 1 — Tiêu đề
 
@@ -506,7 +506,207 @@ Load & merge train + scores
 
 **Gợi ý chuyển slide:**
 
-> "Tóm lại ba điểm chính và em mở phần hỏi đáp."
+> "Em xin phép trình bày thêm phần bonus — dự đoán xác suất thắng/hòa/thua."
+
+---
+
+## Phần bonus — W/D/L Probability
+
+> **Vị trí:** Sau slide 11, trước slide kết luận & Q&A. **Thời lượng đề xuất:** ~3–4 phút.
+>
+> **Nguồn số liệu:** `probability_time_series_plan.md` (OOF metrics). Không claim notebook đã chạy live trong buổi thuyết trình chính — ghi chú "theo plan" nếu cần.
+
+### Slide B1 — Bối cảnh bonus: Từ tổng bàn → xác suất W/D/L
+
+#### Nội dung
+
+- **Vị trí:** Phần bonus — thuật toán nâng cao (GBDT), không nằm trong chương trình cơ bản
+- **Bài toán:** Phân loại 3 lớp — `home` / `draw` / `away`
+- **Đầu ra:** Ma trận xác suất `[p_home, p_draw, p_away]` (tổng = 1)
+- **Metric chính:** Multi-class **Log-Loss** (không chỉ Accuracy)
+- **Liên kết:** Total Goals cho biết *có bao nhiêu bàn*; W/D/L cho biết *ai thắng*
+
+#### Nội dung chi tiết
+
+**Câu chuyện cốt lõi:** Sau khi ước lượng tổng bàn (regression), bước tiếp theo trong ecosystem project là dự đoán **phân phối xác suất kết quả trận** — đúng format submission Kaggle (`id, home, draw, away`).
+
+| Thành phần | Chi tiết |
+| ---------- | -------- |
+| **Input**  | Metadata trận + chuỗi 10 trận lịch sử mỗi đội (110.938 train / 72.711 test) |
+| **Target** | `target` ∈ {home, draw, away} — chỉ có trên train |
+| **Output** | `submission.csv` — xác suất 3 lớp; thêm `predicted_result` qua argmax để đánh giá |
+| **Metric** | Log-Loss (tối ưu trực tiếp); phụ: Accuracy, Balanced Accuracy, confusion matrix |
+
+**Điểm nhấn "bonus":** Ensemble LightGBM + CatBoost — gradient boosted trees cho dữ liệu tabular có biến categorical, vượt baseline uniform/train-prior.
+
+**Không nói trên slide:** Chi tiết 191 cột raw; hyperparameter từng dòng.
+
+#### Speaker note
+
+**Timing:** +0:00 – +0:45 (~45 giây)
+
+**Nói gì:**
+
+- "Phần chính vừa rồi là regression total goals. Em xin phép trình bày thêm **phần bonus** — dự đoán xác suất thắng/hòa/thua bằng thuật toán GBDT ensemble."
+- "Đây là bài **phân loại đa lớp** 3 nhãn; metric đánh giá là **Log-Loss** vì competition yêu cầu xác suất, không chỉ nhãn cứng."
+- "Total goals trả lời *có bao nhiêu bàn*; W/D/L trả lời *ai thắng* — hai nhánh bổ sung cho nhau."
+
+**Gợi ý chuyển slide:**
+
+> "Để làm được điều đó, em biến chuỗi 10 trận lịch sử thành feature dạng bảng."
+
+**Lưu ý:** Nhấn mạnh đây là bonus, không claim code đã chạy live trong buổi thuyết trình chính.
+
+---
+
+### Slide B2 — Feature engineering: Chuỗi thời gian → bảng đặc trưng
+
+#### Nội dung
+
+- **Nguồn:** 10 trận gần nhất mỗi đội (goal, rating, coach, league, rest days…)
+- **Cửa sổ:** Aggregate theo **3 / 5 / 10** trận
+- **4 nhóm feature:** Phong độ · Rating · Bối cảnh & ổn định · Đối chiếu Home vs Away
+- **Anti-leakage:** Loại `score` và `target` khỏi feature; sắp xếp theo `match_date`
+
+#### Nội dung chi tiết
+
+**Luồng (visual đề xuất):**
+
+```
+10 trận lịch sử × 2 đội
+  → stats theo window 3/5/10 (points, win/draw/loss rate, goals, rating diff)
+  → relative matchup (home − away)
+  → missingness flags
+  → ma trận feature cho GBDT
+```
+
+| Nhóm       | Ví dụ feature                                    | Lý do                          |
+| ---------- | -------------------------------------------------- | ------------------------------ |
+| Phong độ   | `points_avg_5`, `win_rate_10`, `goals_for_avg_3`   | Form gần đây                   |
+| Rating     | `rating_diff_avg`, `rating_diff_std_10`            | Chênh sức mạnh                 |
+| Bối cảnh   | `same_coach_rate_10`, `rest_days_avg_5`, `cup_match_rate_10` | Ổn định HLV, lịch thi đấu |
+| Đối chiếu  | `diff_points_avg_5`, `venue_form_diff`             | So sánh trực tiếp hai đội      |
+
+**Thông điệp:** Không feed raw sequence vào model — **engineer** thành tabular features có giải thích, phù hợp LightGBM/CatBoost.
+
+#### Speaker note
+
+**Timing:** +0:45 – +1:45 (~1 phút)
+
+**Nói gì:**
+
+- "Mỗi dòng có lịch sử 10 trận cho home và away. Em aggregate theo cửa sổ **3, 5, 10** trận: điểm phong độ, tỷ lệ thắng/hòa/thua, bàn thắng/thua, rating."
+- "Quan trọng là nhóm **đối chiếu trực tiếp** — chênh lệch phong độ home minus away — vì bài toán là so sánh hai đội tại một thời điểm."
+- "Cột `score` bị loại hoàn toàn để tránh leakage."
+
+**Gợi ý chuyển slide:**
+
+> "Feature xong, em dùng hai mô hình GBDT và gộp ensemble."
+
+---
+
+### Slide B3 — Mô hình: LightGBM + CatBoost & validation
+
+#### Nội dung
+
+- **Baseline:** Uniform 1/3 và train-prior (tần suất nhãn train)
+- **Model:** `LightGBM` + `CatBoost` (multiclass, metric `multi_logloss`)
+- **Validation:** Stratified **5-Fold OOF** + time-based holdout 80/20
+- **Ensemble:** Grid search trọng số blend OOF → Log-Loss thấp nhất
+- **Hậu xử lý:** Clip + normalize xác suất (tổng = 1)
+
+#### Nội dung chi tiết
+
+**Tại sao GBDT (góc bonus):**
+
+- Xử lý tốt dữ liệu tabular hỗn hợp (số + categorical native)
+- Không cần linear assumption như Poisson ở nhánh total goals
+- Ensemble hai thuật toán khác nhau → robust hơn single model
+
+**Pipeline validation:**
+
+| Chiến lược              | Mục đích                                              |
+| ----------------------- | ----------------------------------------------------- |
+| Stratified 5-Fold OOF   | Đánh giá Log-Loss khách quan; tối ưu trọng số ensemble |
+| Time holdout 20% cuối   | Phát hiện temporal drift                              |
+
+**Ensemble:**
+
+$$P_{\text{ensemble}} = \alpha \cdot P_{\text{LGBM}} + (1 - \alpha) \cdot P_{\text{CatBoost}}$$
+
+**Không nói:** Toàn bộ bảng hyperparameter — chỉ mention early stopping 200 rounds nếu bị hỏi.
+
+#### Speaker note
+
+**Timing:** +1:45 – +2:45 (~1 phút)
+
+**Nói gì:**
+
+- "Em so sánh với hai baseline đơn giản: xác suất đều 1/3 và phân phối nhãn trên train."
+- "Hai model chính: **LightGBM** và **CatBoost** — đều tối ưu Log-Loss, dùng 5-fold stratified để có OOF prediction."
+- "Cuối cùng **blend** hai model với trọng số tìm trên OOF — đây là kỹ thuật ensemble nâng cao so với single Poisson ở phần chính."
+
+**Gợi ý chuyển slide:**
+
+> "Kết quả OOF trong plan cho thấy cải thiện rõ so baseline."
+
+---
+
+### Slide B4 — Kết quả, giới hạn & takeaway
+
+#### Nội dung
+
+| Model        | OOF Log-Loss |
+| ------------ | -----------: |
+| Uniform 1/3  |        1.099 |
+| Train prior  |        1.073 |
+| LightGBM     |        1.023 |
+| CatBoost     |        1.005 |
+| **Ensemble** |    **1.005** |
+
+- **Accuracy OOF:** ~48.9% — **Balanced Accuracy:** ~42.1%
+- **Thách thức:** Lớp `draw` recall ~5.7% — mô hình thiên về `home`
+- **Takeaway:** Log-Loss tốt ≠ dự đoán nhãn `draw` tốt; submission vẫn là xác suất
+
+> *Số liệu theo `probability_time_series_plan.md` — OOF evaluation.*
+
+#### Nội dung chi tiết
+
+**Diễn giải Log-Loss (1 câu trên slide):**
+
+> Ensemble giảm Log-Loss từ **1.099** (uniform) xuống **1.005** — phân phối xác suất sát thực tế hơn dự đoán ngẫu nhiên.
+
+**Bảng phụ (nói miệng, không nhồi slide):**
+
+| Actual | Recall OOF |
+| ------ | ---------: |
+| home   |      80.0% |
+| draw   |       5.7% |
+| away   |      40.5% |
+
+**Thông điệp trung thực:**
+
+- Accuracy tổng bị inflate bởi lớp `home` phổ biến
+- `argmax` hiếm chọn `draw` dù xác suất `draw` có thể > 0
+- Phù hợp mục tiêu **nộp xác suất** (Log-Loss), chưa tốt cho **hiển thị nhãn draw**
+
+**Visual đề xuất:** Bar chart Log-Loss (5 cột) — export từ số trong plan; optional confusion matrix mini.
+
+#### Speaker note
+
+**Timing:** +2:45 – +3:45 (~1 phút)
+
+**Nói gì:**
+
+- Đọc bảng Log-Loss — nhấn ensemble **1.005** vs uniform **1.099**.
+- "Accuracy ~49% nghe thấp nhưng beat random 33%; vấn đề là **mất cân bằng lớp** — draw gần như không bắt được khi argmax."
+- "Điểm quan trọng: competition đánh giá **Log-Loss trên xác suất**, nên output `submission.csv` vẫn có giá trị dù nhãn draw khó."
+
+**Gợi ý chuyển slide:**
+
+> "Tóm lại phần bonus và quay lại kết luận chung / Q&A."
+
+**Lưu ý:** Không hứa số test leaderboard; chỉ trích OOF trong plan.
 
 ---
 
@@ -514,45 +714,48 @@ Load & merge train + scores
 
 #### Nội dung
 
-- Tóm 3 điểm: (1) bài toán rõ, (2) pipeline reproducible, (3) Poisson beat baseline
-- Liên kết tương lai: total goals → input cho W/D/L probability
-- Mở Q&A — xem `prepare_questions.md`
+- Tóm 4 điểm: (1) bài toán rõ, (2) pipeline reproducible, (3) Poisson beat baseline, (4) bonus W/D/L
+- Liên kết ecosystem: total goals → W/D/L probability (GBDT ensemble)
+- Mở Q&A — xem `prepare_questions.md` (Q1–Q12 Total Goals + Q13–Q15 bonus W/D/L)
 
 #### Nội dung chi tiết
 
-**Kết luận 3 điểm:**
+**Kết luận 4 điểm:**
 
 1. **Bài toán rõ:** Dự đoán tổng bàn mỗi trận từ phong độ gần đây và thông tin trận; đo MAE/RMSE/R².
 2. **Pipeline reproducible:** Time-based split, anti-leakage, notebook Run All.
 3. **Poisson beat baseline:** MAE 1.362 vs 1.406 — signal yếu nhưng có; là nền cho W/D/L probability sau này.
+4. **Bonus W/D/L:** GBDT ensemble (LightGBM + CatBoost), Log-Loss **1.005** OOF — nền cho submission xác suất Kaggle.
 
-**Script tổng hợp theo phút (12 phút):**
+**Script tổng hợp theo phút (~16 phút + Q&A):**
 
-| Phút  | Slide | Tóm tắt                                                          |
-| ----- | ----- | ---------------------------------------------------------------- |
-| 0–1   | 1–2   | Hook: "Bóng đá khó dự đoán — nhưng ta vẫn có thể beat baseline." |
-| 1–3   | 3–4   | Data story: ~111k train, ~73k test, count data không Gaussian    |
-| 3–5   | 5–6   | 18 features; time split 80/20, anti-leakage                      |
-| 5–7   | 7–8   | Baseline vs Poisson; MAE 1.362, R² 0.050                         |
-| 7–9   | 9–10  | Clip p99, full refit, notebook reproducible                      |
-| 9–11  | 11    | Hạn chế thẳng thắn, roadmap                                      |
-| 11–12 | 12    | Tóm 3 điểm, mở Q&A                                               |
+| Phút  | Slide   | Tóm tắt                                                          |
+| ----- | ------- | ---------------------------------------------------------------- |
+| 0–1   | 1–2     | Hook: "Bóng đá khó dự đoán — nhưng ta vẫn có thể beat baseline." |
+| 1–3   | 3–4     | Data story: ~111k train, ~73k test, count data không Gaussian    |
+| 3–5   | 5–6     | 18 features; time split 80/20, anti-leakage                      |
+| 5–7   | 7–8     | Baseline vs Poisson; MAE 1.362, R² 0.050                         |
+| 7–9   | 9–10    | Clip p99, full refit, notebook reproducible                      |
+| 9–11  | 11      | Hạn chế thẳng thắn, roadmap                                      |
+| 11–15 | B1–B4   | Bonus W/D/L: GBDT ensemble, Log-Loss 1.005 OOF                   |
+| 15–16 | 12      | Tóm 4 điểm, mở Q&A                                               |
 
 #### Speaker note
 
-**Timing:** 11:45 – 12:00 (~15 giây) + Q&A 5–8 phút
+**Timing:** 15:45 – 16:00 (~15 giây) + Q&A 5–8 phút
 
-**Nói gì (kết luận 3 điểm):**
+**Nói gì (kết luận 4 điểm):**
 
 1. **Bài toán rõ:** Dự đoán tổng bàn mỗi trận từ phong độ gần đây và thông tin trận; đo MAE/RMSE/R².
 2. **Pipeline reproducible:** Time-based split, anti-leakage, notebook Run All.
 3. **Poisson beat baseline:** MAE 1.362 vs 1.406 — signal yếu nhưng có; là nền cho W/D/L probability sau này.
+4. **Bonus W/D/L:** GBDT ensemble, Log-Loss **1.005** OOF — phù hợp mục tiêu nộp xác suất, không chỉ nhãn cứng.
 
 **Mở Q&A:**
 
 > "Em xin mở phần hỏi đáp. Cảm ơn mọi người đã lắng nghe."
 
-**Ôn Q&A:** Đọc `prepare_questions.md` — ít nhất 3 câu "khó" (Q2, Q5, Q6).
+**Ôn Q&A:** Đọc `prepare_questions.md` — Total Goals: ít nhất 3 câu "khó" (Q2, Q5, Q6); bonus W/D/L: Q13–Q15.
 
 ---
 
@@ -567,6 +770,7 @@ Load & merge train + scores
 - Quyết định loại bỏ feature (win_rate, points...)
 - Demo notebook chạy end-to-end
 - Hạn chế và roadmap cải thiện
+- Phần bonus W/D/L: bài toán, metric Log-Loss, kết quả OOF ensemble (nếu có thời gian)
 
 ### Không nên (hoặc chỉ mention ngắn)
 
@@ -574,7 +778,7 @@ Load & merge train + scores
 - Toàn bộ code feature engineering trên slide
 - So sánh với SOTA betting models (không có benchmark)
 - Hứa accuracy cao — dữ liệu không support
-- Nhánh W/D/L LightGBM (trừ khi được hỏi — đó là bài toán khác)
+- Claim notebook W/D/L đã chạy live nếu chưa sync code — dùng số "theo plan"
 
 ---
 
@@ -584,10 +788,11 @@ Load & merge train + scores
 - [ ] Chuẩn bị histogram `total_goals` từ EDA cell (slide 3–4)
 - [ ] (Optional) Scatter predicted vs actual trên valid set (slide 8)
 - [ ] Copy số từ `metrics.json` — **không làm tròn sai** (MAE 1.362, RMSE 1.700, R² 0.050)
-- [ ] Rehearse Q&A slide 12 — đọc 12 câu trong `prepare_questions.md`, ít nhất 3 câu "khó" (Q2, Q5, Q6)
+- [ ] Rehearse Q&A slide 12 — đọc Q1–Q15 trong `prepare_questions.md`, ít nhất 3 câu "khó" (Q2, Q5, Q6 + Q13, Q14)
 - [ ] Chuẩn bị 1 slide backup: danh sách 18 features đầy đủ (slide 5 — Nội dung chi tiết)
-- [ ] Kiểm tra thời lượng ≤ **15 phút**
+- [ ] Rehearse phần bonus B1–B4 (~3–4 phút); kiểm tra thời lượng tổng ≤ **20 phút** (confirm với board nếu giới hạn 15 phút)
 - [ ] Đối chiếu speaker notes với slide deck thực tế (`presentation_assets/slides.md`)
+- [ ] (Bonus) Chuẩn bị bar chart Log-Loss từ số trong `probability_time_series_plan.md` (slide B4)
 
 ---
 
@@ -601,5 +806,6 @@ total_goals_linear_regression_solution.ipynb
 output/metrics.json
 output/preds_test.csv
 presentation_assets/slides.md             ← slide deck Marp
-football_match_probability_implementation_plan.md  ← nhánh W/D/L (mention only)
+probability_time_series_plan.md           ← số liệu OOF W/D/L (Log-Loss, recall)
+football_match_probability_implementation_plan.md  ← nhánh W/D/L (implementation)
 ```
