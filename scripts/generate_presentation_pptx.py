@@ -56,6 +56,76 @@ def add_image_slide(prs, title, bullets, image_name, notes=None):
         slide.notes_slide.notes_text_frame.text = notes
 
 
+def add_feature_engineering_slide(prs):
+    slide = prs.slides.add_slide(prs.slide_layouts[5])
+    title_box = slide.shapes.add_textbox(Inches(0.5), Inches(0.3), Inches(9), Inches(0.8))
+    title_box.text_frame.text = "Feature engineering"
+    title_box.text_frame.paragraphs[0].font.size = Pt(32)
+    title_box.text_frame.paragraphs[0].font.bold = True
+
+    bullets = [
+        "18 features từ 10 trận lịch sử × 2 đội",
+        "Bỏ win_rate/draw_rate/points — không predict số bàn",
+    ]
+    text_box = slide.shapes.add_textbox(Inches(0.5), Inches(1.0), Inches(9), Inches(0.9))
+    body = text_box.text_frame
+    body.word_wrap = True
+    for i, line in enumerate(bullets):
+        p = body.paragraphs[0] if i == 0 else body.add_paragraph()
+        p.text = line
+        p.font.size = Pt(16)
+
+    headers = ["Nhóm", "Features", "Ý nghĩa", "Lý do"]
+    rows = [
+        [
+            "Side stats (×2)",
+            "avg goals for/against, goal diff, home rate, cup rate, rest days",
+            "Phong độ ghi bàn, phòng thủ, sân nhà, lịch nghỉ",
+            "Phản ánh sức tấn công & phòng ngự gần đây",
+        ],
+        [
+            "Aggregate",
+            "sum_avg_goals_for, sum_avg_goals_against",
+            "Tổng sức tấn công/phòng thủ hai đội",
+            "Khi cả hai mạnh tấn công → nhiều bàn",
+        ],
+        [
+            "League",
+            "league_goal_rate (mean-encoding, train-only)",
+            "Nhịp bàn trung bình theo giải",
+            "Mỗi giải có đặc thù riêng",
+        ],
+        [
+            "Flags",
+            "is_cup, missing rest days",
+            "Trận cup; cờ thiếu dữ liệu",
+            "Cup khác league; xử lý missing",
+        ],
+    ]
+    table = slide.shapes.add_table(
+        len(rows) + 1, len(headers), Inches(0.3), Inches(2.0), Inches(9.4), Inches(3.2)
+    ).table
+    col_widths = [Inches(1.1), Inches(2.6), Inches(2.8), Inches(2.9)]
+    for j, width in enumerate(col_widths):
+        table.columns[j].width = width
+    for j, h in enumerate(headers):
+        cell = table.cell(0, j)
+        cell.text = h
+        cell.text_frame.paragraphs[0].font.bold = True
+        cell.text_frame.paragraphs[0].font.size = Pt(12)
+    for i, row in enumerate(rows, start=1):
+        for j, val in enumerate(row):
+            cell = table.cell(i, j)
+            cell.text = str(val)
+            cell.text_frame.paragraphs[0].font.size = Pt(11)
+            cell.text_frame.word_wrap = True
+
+    slide.notes_slide.notes_text_frame.text = (
+        "Timing 4:30–6:00. Luồng: 10 trận lịch sử → 18 features. "
+        "Bảng chi tiết features theo nhóm."
+    )
+
+
 def add_table_slide(prs, title, headers, rows, notes=None):
     slide = prs.slides.add_slide(prs.slide_layouts[5])
     title_box = slide.shapes.add_textbox(Inches(0.5), Inches(0.3), Inches(9), Inches(0.8))
@@ -110,6 +180,36 @@ def add_results_slide(prs):
             slide.shapes.add_picture(str(path), Inches(left), Inches(1.3), width=Inches(2.0))
 
     slide.notes_slide.notes_text_frame.text = "Timing 8:00–9:30. Số từ metrics.json."
+
+
+def add_post_processing_slide(prs):
+    slide = prs.slides.add_slide(prs.slide_layouts[5])
+    title_box = slide.shapes.add_textbox(Inches(0.5), Inches(0.3), Inches(9), Inches(0.8))
+    title_box.text_frame.text = "Post-processing & output"
+    title_box.text_frame.paragraphs[0].font.size = Pt(32)
+    title_box.text_frame.paragraphs[0].font.bold = True
+
+    bullets = [
+        "Clip [0, p99≈8.0 bàn]",
+        "Full refit 110.938 trận → predict test",
+        "Output: metrics.json, preds_test.csv (~72k dòng)",
+    ]
+    text_box = slide.shapes.add_textbox(Inches(0.5), Inches(1.2), Inches(4.2), Inches(2.5))
+    body = text_box.text_frame
+    body.word_wrap = True
+    for i, line in enumerate(bullets):
+        p = body.paragraphs[0] if i == 0 else body.add_paragraph()
+        p.text = line
+        p.font.size = Pt(18)
+
+    for img, top in (("metrics_json_preview.png", 1.1), ("preds_test_preview.png", 3.2)):
+        path = ASSETS / img
+        if path.exists():
+            slide.shapes.add_picture(str(path), Inches(4.8), Inches(top), width=Inches(4.8))
+
+    slide.notes_slide.notes_text_frame.text = (
+        "Timing 9:30–10:45. Chuyển tiếp: nhường phần bonus W/D/L cho Hải."
+    )
 
 
 def add_wdl_results_slide(prs):
@@ -182,7 +282,7 @@ def main():
         [
             "Vấn đề: Dự đoán tổng số bàn thắng trước khi trận diễn ra",
             "Ứng dụng: Over/Under betting, fantasy, input W/D/L (Thắng/Hòa/Thua)",
-            "Mục tiêu: MAE < baseline; pipeline reproducible (Run All notebook)",
+            "Mục tiêu: MAE < baseline; pipeline reproducible (time split, anti-leakage)",
         ],
         "Timing 0:30–1:30.",
     )
@@ -215,16 +315,7 @@ def main():
         "Timing 3:00–4:30.",
     )
 
-    add_bullet_slide(
-        prs,
-        "Feature engineering",
-        [
-            "18 features từ 10 trận lịch sử × 2 đội",
-            "4 nhóm: side stats, aggregate, league encoding, flags",
-            "Bỏ win_rate/draw_rate/points — không predict số bàn",
-        ],
-        "Timing 4:30–6:00.",
-    )
+    add_feature_engineering_slide(prs)
 
     add_table_slide(
         prs,
@@ -253,29 +344,7 @@ def main():
 
     add_results_slide(prs)
 
-    add_bullet_slide(
-        prs,
-        "Post-processing & output",
-        [
-            "Clip [0, p99≈8.0 bàn]",
-            "Full refit 110.938 trận → predict test",
-            "Output: metrics.json, preds_test.csv (~72k dòng)",
-        ],
-        "Timing 9:30–10:15. Chuyển tiếp sang hạn chế & bonus.",
-    )
-
-    add_table_slide(
-        prs,
-        "Hạn chế & hướng cải thiện",
-        ["Hạn chế", "Hướng cải thiện"],
-        [
-            ["R² ~0.05", "xG, lineup, weather"],
-            ["18 features", "SHAP / feature selection"],
-            ["Poisson đơn giản", "NegBin, gradient boosting"],
-            ["Chưa ensemble", "LightGBM (như W/D/L)"],
-        ],
-        "Timing 11:00–11:45. Gợi ý chuyển: phần bonus W/D/L.",
-    )
+    add_post_processing_slide(prs)
 
     add_table_slide(
         prs,

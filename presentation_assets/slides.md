@@ -23,7 +23,7 @@ Thaycacac · Tháng 6/2026
 |------|-------|--------|
 | 0:00–3:00 | **Anh Đức** | 1–3 |
 | 3:00–8:00 | **Hòa** | 4–7 |
-| 8:00–10:45 | **Hiệp** | 8, 9, 11 |
+| 8:00–10:45 | **Hiệp** | 8, 9 |
 | 10:45–14:45 | **Hải** | Bonus B1–B4 |
 | 14:45–15:00 | **Anh Đức** | 12 |
 
@@ -46,7 +46,7 @@ Hook: Pipeline ML phục vụ phân tích & dự đoán WC 2026 — không trìn
 
 **Mục tiêu:**
 - MAE thấp hơn baseline (predict mean)
-- Pipeline **reproducible** — Run All notebook
+- Pipeline **reproducible** — time split, anti-leakage
 
 <!--
 Người nói: Anh Đức
@@ -116,12 +116,12 @@ Lần đầu viết đầy đủ EDA (Exploratory Data Analysis — Phân tích 
 
 **Luồng:** 10 trận lịch sử → aggregate stats → **18 features**
 
-| Nhóm | Ví dụ | Ý nghĩa | Lý do |
-|------|-------|---------|-------|
-| Side stats (×2) | avg goals for/against, rest days | Phong độ ghi bàn, phòng thủ, lịch nghỉ | Form gần đây |
-| Aggregate | sum_avg_goals_for/against | Tổng sức tấn công/phòng thủ | Hai đội cộng hưởng |
-| League | league_goal_rate | Nhịp bàn theo giải | Mean-encoding train-only |
-| Flags | is_cup, missing rest days | Trận cup; thiếu ngày nghỉ | Xử lý missing |
+| Nhóm | Features | Ý nghĩa | Lý do |
+|------|----------|---------|-------|
+| Side stats (×2) | avg goals for/against, goal diff, home rate, cup rate, rest days | Phong độ ghi bàn, phòng thủ, sân nhà, lịch nghỉ | Phản ánh sức tấn công & phòng ngự gần đây |
+| Aggregate | sum_avg_goals_for, sum_avg_goals_against | Tổng sức tấn công/phòng thủ hai đội | Khi cả hai mạnh tấn công → nhiều bàn |
+| League | league_goal_rate (mean-encoding, train-only) | Nhịp bàn trung bình theo giải | Mỗi giải có đặc thù riêng |
+| Flags | is_cup, missing rest days | Trận cup; cờ thiếu dữ liệu | Cup khác league; xử lý missing |
 
 **Bỏ:** `win_rate`, `draw_rate`, `points_per_game` — không predict số bàn trực tiếp
 
@@ -207,37 +207,27 @@ Timing: 8:00–9:30 (~1,5 phút)
 3. **Artifacts:** `output/metrics.json`, `output/preds_test.csv` (~72k dòng)
 4. **Reproducible:** notebook Run All — self-contained, `VALID_RATIO=0.2`
 
-**Ví dụ prediction:**
+<div class="columns">
+<div>
 
-| id | total_goals_pred |
-|----|------------------|
-| 17761448 | 2.55 |
-| 17695487 | 2.44 |
-| 17715496 | 2.35 |
+![width:340px](metrics_json_preview.png)
 
-<!--
-Người nói: Hiệp
-Timing: 9:30–10:00 (~30 giây)
-Chuyển tiếp: "Trước khi sang phần bonus, em thừa nhận hạn chế..."
--->
+*`output/metrics.json`*
 
----
+</div>
+<div>
 
-## Hạn chế & hướng cải thiện
+![width:340px](preds_test_preview.png)
 
-| Hạn chế | Hướng cải thiện |
-|---------|-----------------|
-| R² thấp (~0.05) | Thêm xG, lineup, weather |
-| Chỉ 18 features | Feature selection / SHAP |
-| Poisson đơn giản | Negative Binomial, gradient boosting |
-| Chưa ensemble | LightGBM tabular (như nhánh W/D/L) |
+*`output/preds_test.csv`*
 
-**Thẳng thắn:** Model phù hợp expected value, chưa tốt cho từng trận cụ thể
+</div>
+</div>
 
 <!--
 Người nói: Hiệp
-Timing: 10:00–10:45 (~45 giây)
-Gợi ý chuyển: "Em xin phép trình bày thêm phần bonus — dự đoán xác suất thắng/hòa/thua."
+Timing: 9:30–10:45 (~1,25 phút)
+Chuyển tiếp: "Em xin phép nhường phần tiếp theo cho Hải — trình bày phần bonus dự đoán xác suất thắng/hòa/thua."
 -->
 
 ---

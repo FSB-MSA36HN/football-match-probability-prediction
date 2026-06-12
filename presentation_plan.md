@@ -2,7 +2,7 @@
 
 Script thuyết trình dễ hiểu — cập nhật từ [THA-569](/THA/issues/THA-569).
 
-## Slide deck (11 slide + 4 slide bonus W/D/L)
+## Slide deck (10 slide + 4 slide bonus W/D/L)
 
 ## Phân công & Timeline (~15 phút + Q&A)
 
@@ -10,7 +10,7 @@ Script thuyết trình dễ hiểu — cập nhật từ [THA-569](/THA/issues/T
 |------|-------|--------|----------|
 | 0:00 – 3:00 | **Anh Đức** | 1, 2, 3 | Giới thiệu · Bài toán & mục tiêu · Dữ liệu |
 | 3:00 – 8:00 | **Hòa** | 4, 5, 6, 7 | EDA · Feature engineering · Chống leakage · Chọn model |
-| 8:00 – 10:45 | **Hiệp** | 8, 9, 11 | Kết quả · Hậu xử lý & output · Hạn chế |
+| 8:00 – 10:45 | **Hiệp** | 8, 9 | Kết quả · Hậu xử lý & output |
 | 10:45 – 14:45 | **Hải** | B1–B4 | Bonus W/D/L *(Hải tự chuẩn bị)* |
 | 14:45 – 15:00 | **Anh Đức** | 12 | Kết luận · Mở Q&A |
 
@@ -35,7 +35,7 @@ Script thuyết trình dễ hiểu — cập nhật từ [THA-569](/THA/issues/T
 >
 > Dữ liệu của em là hơn **110 ngàn trận bóng đa giải** từ Kaggle, giai đoạn 2019–2021. Mục tiêu ứng dụng dài hạn của project là **phân tích và dự đoán World Cup 2026** — hôm nay em chỉ trình bày phương pháp và kết quả trên dữ liệu lịch sử, chưa trình bày kết quả dự đoán WC.
 >
-> Nhóm em có 4 người trình bày: em sẽ nói về bài toán và dữ liệu, sau đó **anh Hòa** trình bày phần kỹ thuật xử lý dữ liệu và chọn model, **anh Hiệp** trình bày kết quả và hạn chế, sau đó **Hải** trình bày phần bonus dự đoán xác suất thắng/hòa/thua, cuối cùng sẽ là phần kết luận."
+> Nhóm em có 4 người trình bày: em sẽ nói về bài toán và dữ liệu, sau đó **anh Hòa** trình bày phần kỹ thuật xử lý dữ liệu và chọn model, **anh Hiệp** trình bày kết quả và hậu xử lý, sau đó **Hải** trình bày phần bonus dự đoán xác suất thắng/hòa/thua, cuối cùng sẽ là phần kết luận."
 
 ### Chuyển slide
 
@@ -71,7 +71,7 @@ Script thuyết trình dễ hiểu — cập nhật từ [THA-569](/THA/issues/T
 >
 > **Mục tiêu cụ thể** gồm hai điều:
 > - **Một:** Dự đoán phải chính xác hơn cách đoán bừa. Cách đoán bừa đơn giản nhất là luôn đoán mọi trận có khoảng 2.8 bàn — nếu model của em không thắng được mức này thì coi như vô nghĩa.
-> - **Hai:** Pipeline phải **reproducible** — bất kỳ ai cũng có thể chạy lại notebook bằng Run All và thu được kết quả giống nhau."
+> - **Hai:** Pipeline phải **reproducible** — time split, anti-leakage, cùng config thì tái lập được kết quả."
 
 ### Chuyển slide
 
@@ -288,7 +288,7 @@ Script thuyết trình dễ hiểu — cập nhật từ [THA-569](/THA/issues/T
 
 ## Slide 9 — Hậu xử lý & Output
 
-**Người nói:** Hiệp · **Timing:** 9:30 – 10:15 (~45 giây)
+**Người nói:** Hiệp · **Timing:** 9:30 – 10:45 (~1,25 phút)
 
 ### Trên slide
 
@@ -307,39 +307,6 @@ Script thuyết trình dễ hiểu — cập nhật từ [THA-569](/THA/issues/T
 > **Bước hai — huấn luyện lại model trên toàn bộ dữ liệu.** Khi validation xong, em đã hài lòng với model — giờ em tận dụng luôn 20% validation set, gộp chung với tập train, huấn luyện lại trên toàn bộ **110 ngàn trận** để model có được nhiều thông tin nhất trước khi dự đoán test.
 >
 > **Output:** Hai file — `metrics.json` chứa toàn bộ thông số và metrics pipeline, và `preds_test.csv` chứa dự đoán cho hơn 72 ngàn trận test. Notebook là **self-contained** — chạy Run All là xong, không phụ thuộc file bên ngoài."
-
-### Chuyển slide
-
-> "Trước khi sang phần bonus, em thừa nhận thẳng thắn các hạn chế và hướng cải thiện."
-
----
-
-## Slide 11 — Hạn chế & Hướng cải thiện
-
-**Người nói:** Hiệp · **Timing:** 10:15 – 10:45 (~30 giây)
-
-### Trên slide
-
-| Hạn chế | Hướng cải thiện |
-|---------|----------------|
-| R² thấp (~0.05) | Thêm feature: xG, lineup, weather; model phức tạp hơn |
-| Chỉ 18 features | Feature selection bằng SHAP để hiểu contribution |
-| Poisson đơn giản | Negative Binomial, gradient boosting |
-| Chưa ensemble | Kết hợp LightGBM tabular (như nhánh W/D/L) |
-
-### Nói gì
-
-> "Em xin thẳng thắn về hạn chế:
->
-> **R² thấp** — model chưa giải thích được phần lớn sự biến thiên. Hướng cải thiện: bổ sung thêm thông tin mà hiện chưa có trong dữ liệu — expected goals, đội hình thi đấu, thời tiết — hoặc thử model phức tạp hơn.
->
-> **Chỉ 18 features** — chưa khai thác hết, có thể dùng SHAP để phân tích feature nào thực sự hữu ích.
->
-> **Poisson là model tuyến tính đơn giản** — không bắt được tương tác phức tạp. Có thể thử Negative Binomial hoặc gradient boosting.
->
-> **Chưa ensemble** — chỉ dùng 1 model. Nhánh W/D/L mà Hải sẽ trình bày đã chứng minh ensemble cho kết quả tốt hơn.
->
-> Tuy nhiên, model vẫn **hoàn thành mục tiêu**: beat baseline, pipeline reproducible, và đặt nền tảng kỹ thuật vững chắc cho bài toán phức tạp hơn."
 
 ### Chuyển slide
 
@@ -449,7 +416,6 @@ Script thuyết trình dễ hiểu — cập nhật từ [THA-569](/THA/issues/T
 - Time-based validation và các biện pháp chống leakage
 - Số liệu thật từ `metrics.json` — **không làm tròn sai** (MAE 1.362, RMSE 1.700, R² 0.050)
 - Quyết định loại bỏ feature (win_rate, points…) và lý do
-- Hạn chế thẳng thắn + roadmap cải thiện
 - (Optional) Demo notebook chạy end-to-end — mention ngắn ở slide 9
 
 ### Không nên (hoặc chỉ mention ngắn)
