@@ -1,0 +1,22 @@
+{
+  "validation_n": 22187,
+  "residual_summary": {
+    "mean": -0.0791,
+    "std": 1.6986,
+    "median_abs_error": 1.2594,
+    "p90_abs_error": 2.6213,
+    "p99_abs_error": 4.6576
+  },
+  "cup_vs_league_mae": {
+    "cup_matches": 1541,
+    "league_matches": 20646,
+    "cup_mae": 1.4446,
+    "league_mae": 1.3558
+  },
+  "figures": [
+    "error_analysis_pred_vs_actual.png",
+    "error_analysis_residual_histogram.png"
+  ],
+  "worst_cases_csv": "worst_cases.csv",
+  "worst_cases_top_n": 20
+}

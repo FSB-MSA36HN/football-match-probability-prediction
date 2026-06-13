@@ -6,3 +6,4 @@ __pycache__/
 
 # Large archive dataset — keep local only (not in Kaggle pipeline)
 dataset/archive/full_train_extended_2019_2026.csv
+catboost_info

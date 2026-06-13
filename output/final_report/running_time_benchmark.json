@@ -1,0 +1,30 @@
+{
+  "hardware_note": "Single run wall-clock on local machine; times vary by CPU.",
+  "tasks": {
+    "main_poisson": {
+      "model": "PoissonRegressor + StandardScaler",
+      "n_samples": 110938,
+      "n_features": 18,
+      "wall_clock_seconds": 0.188,
+      "big_o_estimate": "O(n * p * i) — i = IRLS iterations (~10–50 for Poisson GLM)"
+    },
+    "bonus_lightgbm": {
+      "model": "LightGBM multiclass (1/5 StratifiedKFold, early stopping)",
+      "n_samples_train_fold": 88750,
+      "n_features": 369,
+      "n_trees_fitted": 45,
+      "wall_clock_seconds": 85.448,
+      "full_5fold_estimate_seconds": 427.2,
+      "big_o_estimate": "O(n * trees * depth * log(leaves)) per fold"
+    },
+    "bonus_catboost": {
+      "model": "CatBoost MultiClass (1/5 StratifiedKFold, early stopping)",
+      "n_samples_train_fold": 88750,
+      "n_features": 369,
+      "n_trees_fitted": 3477,
+      "wall_clock_seconds": 1378.165,
+      "full_5fold_estimate_seconds": 6890.8,
+      "big_o_estimate": "O(n * trees * depth * cat_splits) per fold"
+    }
+  }
+}

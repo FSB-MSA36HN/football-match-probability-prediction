@@ -1,0 +1,69 @@
+{
+  "model": "PoissonRegressor + StandardScaler",
+  "fit_scope": "full_labeled_train",
+  "n_features": 18,
+  "n_samples": 110938,
+  "top_n": 10,
+  "features": [
+    {
+      "rank": 1,
+      "feature": "league_goal_rate",
+      "coefficient": 0.09456049650907516,
+      "abs_coefficient": 0.09456049650907516
+    },
+    {
+      "rank": 2,
+      "feature": "home_avg_goals_for",
+      "coefficient": 0.02448410913348198,
+      "abs_coefficient": 0.02448410913348198
+    },
+    {
+      "rank": 3,
+      "feature": "away_avg_goals_against",
+      "coefficient": 0.021971341222524643,
+      "abs_coefficient": 0.021971341222524643
+    },
+    {
+      "rank": 4,
+      "feature": "sum_avg_goals_against",
+      "coefficient": 0.02047923393547535,
+      "abs_coefficient": 0.02047923393547535
+    },
+    {
+      "rank": 5,
+      "feature": "home_avg_goals_against",
+      "coefficient": 0.018525712192058563,
+      "abs_coefficient": 0.018525712192058563
+    },
+    {
+      "rank": 6,
+      "feature": "sum_avg_goals_for",
+      "coefficient": 0.016915252432227135,
+      "abs_coefficient": 0.016915252432227135
+    },
+    {
+      "rank": 7,
+      "feature": "home_missing_rest_days",
+      "coefficient": 0.016406064853072166,
+      "abs_coefficient": 0.016406064853072166
+    },
+    {
+      "rank": 8,
+      "feature": "away_missing_rest_days",
+      "coefficient": 0.01579204760491848,
+      "abs_coefficient": 0.01579204760491848
+    },
+    {
+      "rank": 9,
+      "feature": "away_avg_goals_for",
+      "coefficient": 0.010969447903335094,
+      "abs_coefficient": 0.010969447903335094
+    },
+    {
+      "rank": 10,
+      "feature": "away_avg_goal_diff",
+      "coefficient": -0.007841587997972965,
+      "abs_coefficient": 0.007841587997972965
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "issue": "THA-609",
+  "split": "time_based_validation",
+  "valid_ratio": 0.2,
+  "n_train": 88751,
+  "n_valid": 22187,
+  "n_features": 18,
+  "pred_clip_upper_p99_train": 8.0,
+  "models": {
+    "mean_baseline": {
+      "description": "Predict train mean total_goals for every valid match",
+      "baseline_mean_total_goals": 2.799867,
+      "mae": 1.406186,
+      "rmse": 1.755072,
+      "r2": -0.01236
+    },
+    "linear_regression": {
+      "description": "OLS + StandardScaler; predictions clipped to [0, p99(train)]",
+      "mae": 1.357533,
+      "rmse": 1.702698,
+      "r2": 0.047159
+    },
+    "poisson": {
+      "description": "PoissonRegressor + StandardScaler; predictions clipped to [0, p99(train)]",
+      "mae": 1.362015,
+      "rmse": 1.700475,
+      "r2": 0.049645
+    }
+  }
+}
