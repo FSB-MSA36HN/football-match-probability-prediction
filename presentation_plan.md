@@ -4,28 +4,13 @@ Script thuyết trình dễ hiểu — cập nhật từ [THA-569](/THA/issues/T
 
 ## Slide deck (10 slide + 4 slide bonus W/D/L)
 
-## Phân công & Timeline (~15 phút + Q&A)
-
-| Phút | Người | Slides | Nội dung |
-|------|-------|--------|----------|
-| 0:00 – 3:00 | **Anh Đức** | 1, 2, 3 | Giới thiệu · Bài toán & mục tiêu · Dữ liệu |
-| 3:00 – 8:00 | **Hòa** | 4, 5, 6, 7 | EDA · Feature engineering · Chống leakage · Chọn model |
-| 8:00 – 10:45 | **Hiệp** | 8, 9 | Kết quả · Hậu xử lý & output |
-| 10:45 – 14:45 | **Hải** | B1–B4 | Bonus W/D/L *(Hải tự chuẩn bị)* |
-| 14:45 – 15:00 | **Anh Đức** | 12 | Kết luận · Mở Q&A |
-
----
-
 ## Slide 1 — Tiêu đề
-
-**Người nói:** Anh Đức · **Timing:** 0:00 – 0:30 (~30 giây)
 
 ### Trên slide
 
 - Tên project: _Football Match Probability Prediction — Total Goals_
 - Tên nhóm, môn học, ngày thuyết trình
 - Context: Machine Learning · World Cup 2026
-- Timeline 4 người nói
 
 ### Nói gì
 
@@ -50,16 +35,14 @@ Script thuyết trình dễ hiểu — cập nhật từ [THA-569](/THA/issues/T
 
 ## Slide 2 — Vấn đề & Mục tiêu
 
-**Người nói:** Anh Đức · **Timing:** 0:30 – 1:30 (~1 phút)
-
 ### Trên slide
 
-| Thành phần | Chi tiết |
-|-----------|---------|
-| **Input** | Phong độ gần đây (10 trận gần nhất mỗi đội) + thông tin trận đấu |
-| **Target** | `total_goals = home_goals + away_goals` (tách ra từ cột tỷ số) |
-| **Output** | File `preds_test.csv` — cột `id` và `total_goals_pred` |
-| **Metric** | MAE, RMSE, R² trên tập validation (20% cuối theo ngày) |
+| Thành phần | Chi tiết                                                         |
+| ---------- | ---------------------------------------------------------------- |
+| **Input**  | Phong độ gần đây (10 trận gần nhất mỗi đội) + thông tin trận đấu |
+| **Target** | `total_goals = home_goals + away_goals` (tách ra từ cột tỷ số)   |
+| **Output** | File `preds_test.csv` — cột `id` và `total_goals_pred`           |
+| **Metric** | MAE, RMSE, R² trên tập validation (20% cuối theo ngày)           |
 
 ### Nói gì
 
@@ -70,6 +53,7 @@ Script thuyết trình dễ hiểu — cập nhật từ [THA-569](/THA/issues/T
 > **Tại sao bài toán này quan trọng?** Trong thực tế, việc ước lượng tổng bàn trước trận phục vụ nhiều mục đích: phân tích over/under trong cá cược thể thao, chọn đội hình fantasy, và đặc biệt — đây là **bài regression đơn giản hơn** để kiểm chứng pipeline trước khi mở rộng sang bài phân loại thắng/hòa/thua.
 >
 > **Mục tiêu cụ thể** gồm hai điều:
+>
 > - **Một:** Dự đoán phải chính xác hơn cách đoán bừa. Cách đoán bừa đơn giản nhất là luôn đoán mọi trận có khoảng 2.8 bàn — nếu model của em không thắng được mức này thì coi như vô nghĩa.
 > - **Hai:** Pipeline phải **reproducible** — time split, anti-leakage, cùng config thì tái lập được kết quả."
 
@@ -86,8 +70,6 @@ Script thuyết trình dễ hiểu — cập nhật từ [THA-569](/THA/issues/T
 
 ## Slide 3 — Dữ liệu
 
-**Người nói:** Anh Đức · **Timing:** 1:30 – 3:00 (~1.5 phút)
-
 ### Trên slide
 
 - Nguồn: Kaggle, lịch sử trận đấu đa giải 2019–2021
@@ -97,11 +79,11 @@ Script thuyết trình dễ hiểu — cập nhật từ [THA-569](/THA/issues/T
 - Target: parse cột `score` → `total_goals`
 - Ảnh preview: `dataset_preview.png`
 
-| Giai đoạn | Phạm vi dữ liệu | Vai trò |
-|-----------|-----------------|---------|
+| Giai đoạn | Phạm vi dữ liệu                  | Vai trò                                            |
+| --------- | -------------------------------- | -------------------------------------------------- |
 | 2019–2021 | Kaggle train/test (~110k / ~73k) | Huấn luyện & validate pipeline (trình bày hôm nay) |
-| 2022–2025 | Lịch sử bổ sung | Cập nhật phong độ, chuẩn bị cho WC |
-| 2026 | World Cup | **Mục tiêu dự đoán** — không trình bày output |
+| 2022–2025 | Lịch sử bổ sung                  | Cập nhật phong độ, chuẩn bị cho WC                 |
+| 2026      | World Cup                        | **Mục tiêu dự đoán** — không trình bày output      |
 
 ### Nói gì
 
@@ -110,6 +92,7 @@ Script thuyết trình dễ hiểu — cập nhật từ [THA-569](/THA/issues/T
 > Về tầm nhìn dài hạn: nhóm em thu thập dữ liệu từ 2019 đến 2026 để phục vụ dự đoán World Cup 2026. Tuy nhiên, các số liệu em trình bày hôm nay chỉ dựa trên **giai đoạn 2019–2021** — đây là phần đã được huấn luyện và kiểm chứng đầy đủ.
 >
 > **Cấu trúc mỗi dòng dữ liệu** gồm khoảng 190 cột, chia làm 3 nhóm chính:
+>
 > - **Nhóm 1:** Thông tin trận hiện tại — giải đấu nào, ngày bao nhiêu, trận cup hay giải thường.
 > - **Nhóm 2:** Lịch sử **10 trận gần nhất của đội nhà** — ghi bao nhiêu bàn, thủng bao nhiêu, đá sân nhà hay khách, nghỉ bao nhiêu ngày…
 > - **Nhóm 3:** Lịch sử **10 trận gần nhất của đội khách** — cấu trúc giống hệt.
@@ -125,8 +108,6 @@ Script thuyết trình dễ hiểu — cập nhật từ [THA-569](/THA/issues/T
 ---
 
 ## Slide 4 — EDA (Phân tích khám phá dữ liệu)
-
-**Người nói:** Hòa · **Timing:** 3:00 – 4:30 (~1.5 phút)
 
 ### Trên slide
 
@@ -156,22 +137,20 @@ Script thuyết trình dễ hiểu — cập nhật từ [THA-569](/THA/issues/T
 
 ## Slide 5 — Feature Engineering (Tạo đặc trưng)
 
-**Người nói:** Hòa · **Timing:** 4:30 – 6:00 (~1.5 phút)
-
 ### Trên slide
 
 - Sơ đồ: _10 trận lịch sử → tổng hợp → **18 features**_
 - 4 nhóm feature (bảng có cột Ý nghĩa và Lý do)
 - Quyết định thiết kế: bỏ win_rate, draw_rate, points_per_game
 
-| Nhóm | Features | Ý nghĩa | Lý do chọn |
-|------|----------|---------|------------|
+| Nhóm                | Features                                                         | Ý nghĩa                                         | Lý do chọn                                |
+| ------------------- | ---------------------------------------------------------------- | ----------------------------------------------- | ----------------------------------------- |
 | Side stats (×2 đội) | avg goals for/against, goal diff, home rate, cup rate, rest days | Phong độ ghi bàn, phòng thủ, sân nhà, lịch nghỉ | Phản ánh sức tấn công & phòng ngự gần đây |
-| Aggregate | sum_avg_goals_for, sum_avg_goals_against | Tổng sức tấn công/phòng thủ hai đội | Khi cả hai mạnh tấn công → nhiều bàn |
-| League | league_goal_rate (mean-encoding, chỉ trên train) | Nhịp bàn trung bình theo giải | Mỗi giải có đặc thù riêng |
-| Flags | is_cup, missing rest days | Trận cup; cờ thiếu dữ liệu | Cup khác league; xử lý missing |
+| Aggregate           | sum_avg_goals_for, sum_avg_goals_against                         | Tổng sức tấn công/phòng thủ hai đội             | Khi cả hai mạnh tấn công → nhiều bàn      |
+| League              | league_goal_rate (mean-encoding, chỉ trên train)                 | Nhịp bàn trung bình theo giải                   | Mỗi giải có đặc thù riêng                 |
+| Flags               | is_cup, missing rest days                                        | Trận cup; cờ thiếu dữ liệu                      | Cup khác league; xử lý missing            |
 
-*(Slide backup: bảng đầy đủ 18 features nếu bị hỏi sâu — xem phụ lục cuối file)*
+_(Slide backup: bảng đầy đủ 18 features nếu bị hỏi sâu — xem phụ lục cuối file)_
 
 ### Nói gì
 
@@ -196,8 +175,6 @@ Script thuyết trình dễ hiểu — cập nhật từ [THA-569](/THA/issues/T
 ---
 
 ## Slide 6 — Tránh rò rỉ dữ liệu (Leakage)
-
-**Người nói:** Hòa · **Timing:** 6:00 – 7:00 (~1 phút)
 
 ### Trên slide
 
@@ -228,8 +205,6 @@ Script thuyết trình dễ hiểu — cập nhật từ [THA-569](/THA/issues/T
 
 ## Slide 7 — Lựa chọn Model
 
-**Người nói:** Hòa · **Timing:** 7:00 – 8:00 (~1 phút)
-
 ### Trên slide
 
 - **Baseline:** Luôn dự đoán trung bình (≈ 2.80 bàn) → MAE = 1.406
@@ -258,15 +233,13 @@ Script thuyết trình dễ hiểu — cập nhật từ [THA-569](/THA/issues/T
 
 ## Slide 8 — Kết quả
 
-**Người nói:** Hiệp · **Timing:** 8:00 – 9:30 (~1.5 phút)
-
 ### Trên slide
 
-|      | Baseline | Poisson |
-|------|----------|---------|
+|      | Baseline | Poisson   |
+| ---- | -------- | --------- |
 | MAE  | 1.406    | **1.362** |
 | RMSE | 1.755    | **1.700** |
-| R²   | —        | 0.050   |
+| R²   | —        | 0.050     |
 
 - Valid set: 22,187 trận · Train fold: 88,751 trận
 
@@ -287,8 +260,6 @@ Script thuyết trình dễ hiểu — cập nhật từ [THA-569](/THA/issues/T
 ---
 
 ## Slide 9 — Hậu xử lý & Output
-
-**Người nói:** Hiệp · **Timing:** 9:30 – 10:45 (~1,25 phút)
 
 ### Trên slide
 
@@ -315,8 +286,6 @@ Script thuyết trình dễ hiểu — cập nhật từ [THA-569](/THA/issues/T
 ---
 
 ## Slides B1–B4 — Bonus: Dự đoán xác suất W/D/L
-
-**Người nói:** Hải · **Timing:** 10:45 – 14:45 (~4 phút)
 
 > **Phần này Hải tự chuẩn bị.** Dưới đây chỉ ghi khung nội dung để các thành viên khác nắm flow tổng thể và biết Hải sẽ nói gì.
 
@@ -361,13 +330,13 @@ Script thuyết trình dễ hiểu — cập nhật từ [THA-569](/THA/issues/T
 
 **Nội dung chính:**
 
-| Model | OOF Log-Loss |
-|-------|-------------|
-| Uniform 1/3 | 1.099 |
-| Train prior | 1.073 |
-| LightGBM | 1.023 |
-| CatBoost | 1.005 |
-| **Ensemble** | **1.005** |
+| Model        | OOF Log-Loss |
+| ------------ | ------------ |
+| Uniform 1/3  | 1.099        |
+| Train prior  | 1.073        |
+| LightGBM     | 1.023        |
+| CatBoost     | 1.005        |
+| **Ensemble** | **1.005**    |
 
 - Accuracy OOF: ~48.9% — Balanced Accuracy: ~42.1%
 - Thách thức: lớp `draw` recall chỉ ~5.7% — model thiên về `home`
@@ -382,8 +351,6 @@ Script thuyết trình dễ hiểu — cập nhật từ [THA-569](/THA/issues/T
 ---
 
 ## Slide 12 — Kết luận & Q&A
-
-**Người nói:** Anh Đức · **Timing:** 14:45 – 15:00 (~15 giây) + Q&A 5–8 phút
 
 ### Trên slide
 
@@ -430,15 +397,15 @@ Script thuyết trình dễ hiểu — cập nhật từ [THA-569](/THA/issues/T
 
 Đọc kỹ `prepare_questions.md`. Ít nhất chuẩn bị 3 câu "khó" phần Total Goals (Q2, Q5, Q6) + 2 câu bonus W/D/L (Q13, Q14):
 
-| Câu hỏi | Trả lời ngắn |
-|---------|-------------|
-| R² = 0.05 — model tệ sao? | Bóng đá nhiều yếu tố ngẫu nhiên. MAE < baseline = đã học được tín hiệu. |
-| `league_goal_rate` có bị leakage? | Không — tính chỉ trên train fold. League lạ → fallback global mean. |
-| MAE 1.36 thực tế nghĩa gì? | Sai trung bình ~1.4 bàn/trận. Cho expected value, không phải cam kết. |
-| Sao bỏ win_rate? | Phản ánh kết quả (thắng/thua), không phản ánh số bàn. 1-0 và 5-0 cùng win_rate. |
-| Cải thiện thế nào? | Rolling windows 3/5/10, LightGBM regression, ensemble, thêm xG/weather. |
-| Tại sao Log-Loss chứ không Accuracy? (W/D/L) | Competition yêu cầu xác suất. Log-Loss đánh giá chất lượng phân phối xác suất. |
-| Draw recall 5.7% — model hỏng? (W/D/L) | Không hỏng cho mục tiêu nộp xác suất. Draw hiếm, khó phân biệt. |
+| Câu hỏi                                      | Trả lời ngắn                                                                    |
+| -------------------------------------------- | ------------------------------------------------------------------------------- |
+| R² = 0.05 — model tệ sao?                    | Bóng đá nhiều yếu tố ngẫu nhiên. MAE < baseline = đã học được tín hiệu.         |
+| `league_goal_rate` có bị leakage?            | Không — tính chỉ trên train fold. League lạ → fallback global mean.             |
+| MAE 1.36 thực tế nghĩa gì?                   | Sai trung bình ~1.4 bàn/trận. Cho expected value, không phải cam kết.           |
+| Sao bỏ win_rate?                             | Phản ánh kết quả (thắng/thua), không phản ánh số bàn. 1-0 và 5-0 cùng win_rate. |
+| Cải thiện thế nào?                           | Rolling windows 3/5/10, LightGBM regression, ensemble, thêm xG/weather.         |
+| Tại sao Log-Loss chứ không Accuracy? (W/D/L) | Competition yêu cầu xác suất. Log-Loss đánh giá chất lượng phân phối xác suất.  |
+| Draw recall 5.7% — model hỏng? (W/D/L)       | Không hỏng cho mục tiêu nộp xác suất. Draw hiếm, khó phân biệt.                 |
 
 ---
 
@@ -458,25 +425,25 @@ Script thuyết trình dễ hiểu — cập nhật từ [THA-569](/THA/issues/T
 
 ## Phụ lục — Slide backup: 18 features đầy đủ
 
-| #   | Feature                    | Nhóm            | Ý nghĩa |
-| --- | -------------------------- | --------------- | ------- |
-| 1   | `is_cup`                   | Flags           | Trận cup (1) hay league (0) |
-| 2   | `home_missing_rest_days`   | Flags           | Thiếu dữ liệu ngày nghỉ đội nhà |
-| 3   | `away_missing_rest_days`   | Flags           | Thiếu dữ liệu ngày nghỉ đội khách |
-| 4   | `home_avg_goals_for`       | Side stats      | TB bàn ghi được (10 trận) — đội nhà |
-| 5   | `away_avg_goals_for`       | Side stats      | TB bàn ghi được — đội khách |
-| 6   | `home_avg_goals_against`   | Side stats      | TB bàn thủng lưới — đội nhà |
-| 7   | `away_avg_goals_against`   | Side stats      | TB bàn thủng lưới — đội khách |
-| 8   | `home_avg_goal_diff`       | Side stats      | TB hiệu số bàn — đội nhà |
-| 9   | `away_avg_goal_diff`       | Side stats      | TB hiệu số bàn — đội khách |
-| 10  | `home_hist_play_home_rate` | Side stats      | Tỷ lệ đá sân nhà trong 10 trận |
-| 11  | `away_hist_play_home_rate` | Side stats      | Tỷ lệ đá sân nhà — đội khách |
-| 12  | `home_hist_cup_rate`       | Side stats      | Tỷ lệ trận cup trong lịch sử |
-| 13  | `away_hist_cup_rate`       | Side stats      | Tỷ lệ trận cup — đội khách |
-| 14  | `home_days_since_last`     | Side stats      | Số ngày từ trận trước — đội nhà |
-| 15  | `away_days_since_last`     | Side stats      | Số ngày từ trận trước — đội khách |
-| 16  | `sum_avg_goals_for`        | Aggregate       | Tổng TB bàn ghi hai đội |
-| 17  | `sum_avg_goals_against`    | Aggregate       | Tổng TB bàn thủng lưới hai đội |
+| #   | Feature                    | Nhóm            | Ý nghĩa                               |
+| --- | -------------------------- | --------------- | ------------------------------------- |
+| 1   | `is_cup`                   | Flags           | Trận cup (1) hay league (0)           |
+| 2   | `home_missing_rest_days`   | Flags           | Thiếu dữ liệu ngày nghỉ đội nhà       |
+| 3   | `away_missing_rest_days`   | Flags           | Thiếu dữ liệu ngày nghỉ đội khách     |
+| 4   | `home_avg_goals_for`       | Side stats      | TB bàn ghi được (10 trận) — đội nhà   |
+| 5   | `away_avg_goals_for`       | Side stats      | TB bàn ghi được — đội khách           |
+| 6   | `home_avg_goals_against`   | Side stats      | TB bàn thủng lưới — đội nhà           |
+| 7   | `away_avg_goals_against`   | Side stats      | TB bàn thủng lưới — đội khách         |
+| 8   | `home_avg_goal_diff`       | Side stats      | TB hiệu số bàn — đội nhà              |
+| 9   | `away_avg_goal_diff`       | Side stats      | TB hiệu số bàn — đội khách            |
+| 10  | `home_hist_play_home_rate` | Side stats      | Tỷ lệ đá sân nhà trong 10 trận        |
+| 11  | `away_hist_play_home_rate` | Side stats      | Tỷ lệ đá sân nhà — đội khách          |
+| 12  | `home_hist_cup_rate`       | Side stats      | Tỷ lệ trận cup trong lịch sử          |
+| 13  | `away_hist_cup_rate`       | Side stats      | Tỷ lệ trận cup — đội khách            |
+| 14  | `home_days_since_last`     | Side stats      | Số ngày từ trận trước — đội nhà       |
+| 15  | `away_days_since_last`     | Side stats      | Số ngày từ trận trước — đội khách     |
+| 16  | `sum_avg_goals_for`        | Aggregate       | Tổng TB bàn ghi hai đội               |
+| 17  | `sum_avg_goals_against`    | Aggregate       | Tổng TB bàn thủng lưới hai đội        |
 | 18  | `league_goal_rate`         | League encoding | TB total goals theo giải (train-only) |
 
 ---
